@@ -23,7 +23,7 @@ docker run -d --name thaisonart-db -e POSTGRES_PASSWORD=dev -e POSTGRES_DB=thais
 # DATABASE_URL="postgresql://postgres:dev@localhost:5432/thaisonart"
 ```
 
-Bảng giá được seed với giá **0đ**. Chạy lại seed không ghi đè giá. Hãy nhập giá thật của tiệm (hiện tại qua `pnpm db:studio`, sau này qua trang Bảng giá).
+Bảng giá được seed với giá **0đ**. Chạy lại seed không ghi đè giá. Hãy nhập giá thật của tiệm ở trang **Bảng giá** (`/prices`) trước khi tạo đơn.
 
 ## Scripts
 
@@ -31,6 +31,7 @@ Bảng giá được seed với giá **0đ**. Chạy lại seed không ghi đè 
 | --- | --- |
 | `pnpm dev` / `build` / `start` | Next.js |
 | `pnpm test` | Unit test (Vitest) |
+| `pnpm test:int` | Integration test với Postgres thật, cần `TEST_DATABASE_URL` (tên DB phải chứa `test`, vì test sẽ xoá sạch dữ liệu) |
 | `pnpm typecheck` | `next typegen` rồi `tsc` |
 | `pnpm lint` | ESLint |
 | `pnpm db:migrate` | Tạo và áp dụng migration ở máy |
@@ -69,7 +70,19 @@ src/
 - **Đơn giá được lưu lại trên đơn** (`unitPrice`, `priceKey`), nên đổi bảng giá không làm thay đổi đơn cũ.
 - **Công nợ và doanh thu không lưu riêng.** Công nợ = tổng `Order.total` − tổng `Payment.amount`. Doanh thu tính theo `Payment.paidAt`, chi phí theo `Expense.spentAt`.
 - **Kiểm tra đăng nhập ở DAL, không ở layout.** Next render layout và page song song, nên chặn ở layout không ngăn dữ liệu của page lọt vào phản hồi. Mọi hàm trong `src/server/` phải gọi `verifySession()` trước tiên.
-- Phần đọc cookie hoặc dữ liệu phải nằm trong `<Suspense>` (Cache Components bật mặc định).
+- Phần đọc cookie hoặc dữ liệu phải nằm trong `<Suspense>` (Cache Components bật mặc định). Hook `usePathname()` cũng vậy trên route động.
+- Ô nhập trong form dùng `useActionState` nên là controlled: React 19 reset các ô không controlled sau mỗi lần submit, kể cả khi trả về lỗi.
+
+## Integration test
+
+```bash
+docker exec thaisonart-db psql -U postgres -c "CREATE DATABASE thaisonart_test;"
+T=postgresql://postgres:dev@localhost:5433/thaisonart_test
+DATABASE_URL=$T DIRECT_URL=$T pnpm db:deploy
+TEST_DATABASE_URL=$T pnpm test:int
+```
+
+Test gọi thẳng server action (tạo đơn, đổi trạng thái, lưu bảng giá), dùng session giả (xem `test/int-setup.ts`).
 
 ## Deploy lên Vercel
 

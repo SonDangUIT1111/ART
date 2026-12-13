@@ -1,24 +1,32 @@
 import { z } from "zod";
+import { normalizePhone } from "@/lib/orders";
 
-const money = z.coerce.number().int().min(0);
+const money = z.coerce
+  .number({ error: "Số tiền không hợp lệ" })
+  .int("Số tiền không hợp lệ")
+  .min(0, "Số tiền không được âm");
 /** Form inputs are in metres (e.g. "0,8"); stored in whole centimetres. */
 const metresToCm = z
-  .union([z.string(), z.number()])
+  .union([z.string(), z.number()], { error: "Nhập kích thước" })
   .transform((v) => Number(String(v).replace(",", ".")))
-  .pipe(z.number().positive("Kích thước phải lớn hơn 0"))
+  .pipe(z.number({ error: "Kích thước không hợp lệ" }).positive("Kích thước phải lớn hơn 0"))
   .transform((m) => Math.round(m * 100));
 
 const customer = z.object({
   phone: z
     .string()
-    .transform((s) => s.replace(/[\s.-]/g, ""))
+    .transform(normalizePhone)
     .pipe(z.string().regex(/^\+?\d{8,12}$/, "Số điện thoại không hợp lệ")),
   name: z.string().trim().min(1, "Nhập tên khách"),
 });
 
 const common = {
   customer,
-  quantity: z.coerce.number().int().min(1).default(1),
+  quantity: z.coerce
+    .number({ error: "Số lượng không hợp lệ" })
+    .int("Số lượng phải là số nguyên")
+    .min(1, "Số lượng tối thiểu là 1")
+    .default(1),
   extraCost: money.default(0),
   discount: money.default(0),
   deposit: money.default(0),
@@ -37,7 +45,7 @@ export const createOrderSchema = z.discriminatedUnion("type", [
     ...common,
     ...sized,
     options: z.object({
-      material: z.enum(["BAT", "TOLE"]),
+      material: z.enum(["BAT", "TOLE"], { error: "Chọn chất liệu" }),
       faces: z.union([z.literal(1), z.literal(2)]),
       toleLayers: z.union([z.literal(1), z.literal(2)]).default(1),
       hasFooter: z.boolean().default(false),

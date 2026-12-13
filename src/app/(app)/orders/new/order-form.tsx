@@ -1,0 +1,477 @@
+"use client";
+
+import { useActionState, useMemo, useState, useTransition } from "react";
+import Link from "next/link";
+import {
+  PricingError,
+  calculateOrder,
+  type OrderType,
+  type PriceTable,
+  type PricingInput,
+  type PricingResult,
+  type SignboardOptions,
+} from "@/lib/pricing";
+import { TYPE_LABEL, TYPE_ORDER } from "@/lib/orders";
+import { formatVnd } from "@/lib/money";
+import {
+  createOrderAction,
+  lookupCustomerAction,
+  type CreateOrderState,
+} from "../actions";
+
+const inputCls =
+  "h-11 w-full min-w-0 rounded-lg border border-gray-300 bg-surface px-3 text-base outline-accent aria-[invalid=true]:border-debt";
+
+function toInt(v: string): number {
+  const n = Number(v.replace(/[.\s,đ]/g, ""));
+  return Number.isFinite(n) ? n : NaN;
+}
+
+function toCm(v: string): number {
+  const n = Number(v.replace(",", "."));
+  return Number.isFinite(n) ? Math.round(n * 100) : NaN;
+}
+
+function Field({
+  label,
+  error,
+  children,
+  hint,
+}: {
+  label: string;
+  error?: string;
+  hint?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <label className="flex min-w-0 flex-col gap-1.5 text-sm font-semibold text-gray-700">
+      {label}
+      {children}
+      {hint}
+      {error && <span className="text-xs font-medium text-debt">{error}</span>}
+    </label>
+  );
+}
+
+function Segmented<T extends string | number>({
+  name,
+  value,
+  options,
+  onChange,
+  label,
+}: {
+  name: string;
+  value: T;
+  options: { value: T; label: string }[];
+  onChange: (v: T) => void;
+  label: string;
+}) {
+  return (
+    <fieldset className="flex flex-col gap-1.5">
+      <legend className="mb-1.5 text-sm font-semibold text-gray-700">{label}</legend>
+      <div className={`grid gap-2`} style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
+        {options.map((o) => (
+          <label
+            key={String(o.value)}
+            className="flex h-11 cursor-pointer items-center justify-center rounded-lg border border-gray-300 bg-surface text-[15px] font-medium has-checked:border-ink has-checked:bg-ink has-checked:font-bold has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-accent"
+          >
+            <input
+              type="radio"
+              name={name}
+              value={o.value}
+              checked={value === o.value}
+              onChange={() => onChange(o.value)}
+              className="sr-only"
+            />
+            {o.label}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+function MoneyInput({
+  name,
+  value,
+  onChange,
+  invalid,
+}: {
+  name: string;
+  value: string;
+  onChange: (v: string) => void;
+  invalid?: boolean;
+}) {
+  return (
+    <div className="relative">
+      <input
+        name={name}
+        inputMode="numeric"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder="0"
+        aria-invalid={invalid || undefined}
+        className={`${inputCls} pr-8 text-right`}
+      />
+      <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-muted">
+        đ
+      </span>
+    </div>
+  );
+}
+
+type Customer = { name: string; phone: string; debt: number } | null;
+
+export function OrderForm({
+  priceTable,
+  initialType,
+}: {
+  priceTable: PriceTable;
+  initialType: OrderType;
+}) {
+  const [state, formAction, submitting] = useActionState<CreateOrderState, FormData>(
+    createOrderAction,
+    null,
+  );
+  const fe = state?.fieldErrors ?? {};
+
+  const [type, setType] = useState<OrderType>(initialType);
+  const [phone, setPhone] = useState("");
+  const [name, setName] = useState("");
+  const [customer, setCustomer] = useState<Customer | undefined>(undefined);
+  const [looking, startLookup] = useTransition();
+
+  const [width, setWidth] = useState("");
+  const [height, setHeight] = useState("");
+  const [quantity, setQuantity] = useState("1");
+  const [unitPrice, setUnitPrice] = useState("");
+  const [sign, setSign] = useState<SignboardOptions>({
+    material: "TOLE",
+    faces: 1,
+    toleLayers: 1,
+    hasFooter: false,
+    hasDelivery: false,
+  });
+  const [extraCost, setExtraCost] = useState("");
+  const [discount, setDiscount] = useState("");
+  const [deposit, setDeposit] = useState("");
+  const [dueDate, setDueDate] = useState("");
+  const [note, setNote] = useState("");
+
+  const sized = type !== "OTHER";
+  const showLayers = type === "SIGNBOARD" && sign.material === "TOLE" && sign.faces === 2;
+
+  const preview = useMemo((): { result?: PricingResult; error?: string } => {
+    const common = {
+      quantity: toInt(quantity || "1"),
+      extraCost: extraCost ? toInt(extraCost) : 0,
+      discount: discount ? toInt(discount) : 0,
+    };
+    let input: PricingInput;
+    if (type === "OTHER") {
+      if (!unitPrice) return {};
+      input = { ...common, type, unitPrice: toInt(unitPrice) };
+    } else {
+      if (!width || !height) return {};
+      const dims = { widthCm: toCm(width), heightCm: toCm(height) };
+      input =
+        type === "SIGNBOARD"
+          ? {
+              ...common,
+              ...dims,
+              type,
+              options: { ...sign, toleLayers: showLayers ? sign.toleLayers : 1 },
+            }
+          : { ...common, ...dims, type };
+    }
+    try {
+      return { result: calculateOrder(input, priceTable) };
+    } catch (e) {
+      if (e instanceof PricingError) return { error: e.message };
+      throw e;
+    }
+  }, [type, width, height, quantity, unitPrice, sign, showLayers, extraCost, discount, priceTable]);
+
+  const depositValue = deposit ? toInt(deposit) : 0;
+  const remain = preview.result ? preview.result.total - depositValue : null;
+  const unitMissing =
+    preview.result && preview.result.priceKey && preview.result.unitPrice === 0;
+
+  function lookup() {
+    if (phone.replace(/\D/g, "").length < 8) {
+      setCustomer(undefined);
+      return;
+    }
+    startLookup(async () => {
+      const found = await lookupCustomerAction(phone);
+      setCustomer(found);
+      if (found && !name) setName(found.name);
+    });
+  }
+
+  return (
+    <form action={formAction} className="flex flex-col gap-4" noValidate>
+      <fieldset className="grid grid-cols-4 gap-1.5">
+        <legend className="sr-only">Loại đơn</legend>
+        {TYPE_ORDER.map((t) => (
+          <label
+            key={t}
+            className="flex h-11 cursor-pointer items-center justify-center rounded-lg border border-gray-300 bg-surface text-[13px] font-medium sm:text-sm has-checked:border-2 has-checked:border-accent has-checked:bg-orange-50 has-checked:font-bold has-checked:text-accent-strong has-focus-visible:outline-2 has-focus-visible:outline-accent"
+          >
+            <input
+              type="radio"
+              name="type"
+              value={t}
+              checked={type === t}
+              onChange={() => setType(t)}
+              className="sr-only"
+            />
+            {TYPE_LABEL[t]}
+          </label>
+        ))}
+      </fieldset>
+
+      <section className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4">
+        <h2 className="font-bold">Khách hàng</h2>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Số điện thoại" error={fe.phone}>
+            <input
+              name="phone"
+              type="tel"
+              inputMode="tel"
+              autoComplete="off"
+              value={phone}
+              onChange={(e) => {
+                setPhone(e.target.value);
+                setCustomer(undefined);
+              }}
+              onBlur={lookup}
+              aria-invalid={!!fe.phone || undefined}
+              className={inputCls}
+            />
+          </Field>
+          <Field label="Tên khách" error={fe.name}>
+            <input
+              name="name"
+              autoComplete="off"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              aria-invalid={!!fe.name || undefined}
+              className={inputCls}
+            />
+          </Field>
+        </div>
+        {looking && <p className="text-sm text-muted">Đang tìm khách…</p>}
+        {!looking && customer && (
+          <div className="flex items-center gap-2.5 rounded-lg border border-green-200 bg-green-50 px-3 py-2.5">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#166534" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M5 12l5 5 9-10" />
+            </svg>
+            <div className="flex flex-col text-sm">
+              <b>Khách cũ: {customer.name}</b>
+              <span className="text-gray-700">
+                {customer.debt > 0 ? `Đang nợ ${formatVnd(customer.debt)}` : "Không còn nợ"}
+              </span>
+            </div>
+          </div>
+        )}
+        {!looking && customer === null && (
+          <p className="text-sm text-muted">Khách mới, sẽ được lưu khi tạo đơn.</p>
+        )}
+      </section>
+
+      <section className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-4">
+        <h2 className="font-bold">{sized ? "Kích thước" : "Hàng hoá"}</h2>
+        {sized ? (
+          <div className="grid grid-cols-3 gap-2">
+            <Field label="Rộng (m)" error={fe.width}>
+              <input name="width" inputMode="decimal" value={width} onChange={(e) => setWidth(e.target.value)} aria-invalid={!!fe.width || undefined} className={inputCls} />
+            </Field>
+            <Field label="Cao (m)" error={fe.height}>
+              <input name="height" inputMode="decimal" value={height} onChange={(e) => setHeight(e.target.value)} aria-invalid={!!fe.height || undefined} className={inputCls} />
+            </Field>
+            <Field label="Số lượng" error={fe.quantity}>
+              <input name="quantity" inputMode="numeric" value={quantity} onChange={(e) => setQuantity(e.target.value)} aria-invalid={!!fe.quantity || undefined} className={inputCls} />
+            </Field>
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 gap-2">
+            <Field label="Đơn giá" error={fe.unitPrice}>
+              <MoneyInput name="unitPrice" value={unitPrice} onChange={setUnitPrice} invalid={!!fe.unitPrice} />
+            </Field>
+            <Field label="Số lượng" error={fe.quantity}>
+              <input name="quantity" inputMode="numeric" value={quantity} onChange={(e) => setQuantity(e.target.value)} aria-invalid={!!fe.quantity || undefined} className={inputCls} />
+            </Field>
+          </div>
+        )}
+
+        {type === "SIGNBOARD" && (
+          <>
+            <Segmented
+              label="Chất liệu"
+              name="material"
+              value={sign.material}
+              options={[
+                { value: "BAT", label: "Bạt" },
+                { value: "TOLE", label: "Tole" },
+              ]}
+              onChange={(material) => setSign({ ...sign, material })}
+            />
+            <Segmented
+              label="Số mặt"
+              name="faces"
+              value={sign.faces}
+              options={[
+                { value: 1, label: "1 mặt" },
+                { value: 2, label: "2 mặt" },
+              ]}
+              onChange={(faces) => setSign({ ...sign, faces })}
+            />
+            {showLayers ? (
+              <Segmented
+                label="Số lớp tole"
+                name="toleLayers"
+                value={sign.toleLayers}
+                options={[
+                  { value: 1, label: "1 lớp" },
+                  { value: 2, label: "2 lớp" },
+                ]}
+                onChange={(toleLayers) => setSign({ ...sign, toleLayers })}
+              />
+            ) : (
+              <input type="hidden" name="toleLayers" value="1" />
+            )}
+            <div className="flex flex-col">
+              {(
+                [
+                  ["hasFooter", "Chân bảng", "sign_footer"],
+                  ["hasDelivery", "Giao hàng", "sign_delivery"],
+                ] as const
+              ).map(([key, label, priceKey]) => (
+                <label key={key} className="flex min-h-12 items-center justify-between border-b border-gray-100 text-[15px] last:border-0">
+                  {label}
+                  <span className="flex items-center gap-3 text-sm text-muted">
+                    +{formatVnd(priceTable[priceKey] ?? 0)}
+                    <input
+                      type="checkbox"
+                      name={key}
+                      checked={sign[key]}
+                      onChange={(e) => setSign({ ...sign, [key]: e.target.checked })}
+                      className="size-5 accent-accent"
+                    />
+                  </span>
+                </label>
+              ))}
+            </div>
+          </>
+        )}
+
+        {preview.result?.priceKey && (
+          <p className="text-xs text-muted">
+            Đơn giá áp dụng:{" "}
+            <b className={unitMissing ? "text-debt" : "text-ink"}>
+              {formatVnd(preview.result.unitPrice)}/m²
+            </b>
+            {unitMissing && (
+              <>
+                {" "}· Chưa nhập giá,{" "}
+                <Link href="/prices" className="font-semibold text-accent underline">
+                  mở bảng giá
+                </Link>
+              </>
+            )}
+          </p>
+        )}
+      </section>
+
+      <section className="grid gap-3 rounded-2xl border border-line bg-surface p-4 sm:grid-cols-2">
+        <Field label="Chi phí phát sinh" error={fe.extraCost}>
+          <MoneyInput name="extraCost" value={extraCost} onChange={setExtraCost} invalid={!!fe.extraCost} />
+        </Field>
+        <Field label="Giảm giá" error={fe.discount}>
+          <MoneyInput name="discount" value={discount} onChange={setDiscount} invalid={!!fe.discount} />
+        </Field>
+        <Field label="Khách đặt cọc" error={fe.deposit}>
+          <MoneyInput name="deposit" value={deposit} onChange={setDeposit} invalid={!!fe.deposit} />
+        </Field>
+        <Field label="Hẹn giao" error={fe.dueDate}>
+          <input name="dueDate" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} className={inputCls} />
+        </Field>
+        <div className="sm:col-span-2">
+          <Field label="Ghi chú" error={fe.note}>
+            <textarea
+              name="note"
+              rows={3}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="Màu nền, chữ, vị trí logo…"
+              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-base font-normal outline-accent"
+            />
+          </Field>
+        </div>
+      </section>
+
+      <div className="sticky bottom-16 z-10 -mx-4 flex flex-col gap-3 border-t border-line bg-surface px-4 pt-3 pb-4 shadow-[0_-6px_16px_rgba(17,24,39,0.06)] md:bottom-0 md:mx-0 md:rounded-2xl md:border">
+        {preview.result ? (
+          <>
+            <div className="flex flex-col gap-1 text-[13px] text-gray-700">
+              <div className="flex justify-between gap-3">
+                <span>
+                  {preview.result.areaM2 != null
+                    ? `${String(Math.round(preview.result.areaM2 * 100) / 100).replace(".", ",")} m² × ${formatVnd(preview.result.unitPrice)} × ${quantity || 1}`
+                    : `${formatVnd(preview.result.unitPrice)} × ${quantity || 1}`}
+                </span>
+                <span>{formatVnd(preview.result.base)}</span>
+              </div>
+              {preview.result.footer + preview.result.delivery + preview.result.extraCost > 0 && (
+                <div className="flex justify-between">
+                  <span>Phụ phí</span>
+                  <span>+{formatVnd(preview.result.footer + preview.result.delivery + preview.result.extraCost)}</span>
+                </div>
+              )}
+              {preview.result.discount > 0 && (
+                <div className="flex justify-between">
+                  <span>Giảm giá</span>
+                  <span>−{formatVnd(preview.result.discount)}</span>
+                </div>
+              )}
+            </div>
+            <div className="flex items-end justify-between border-t border-dashed border-gray-300 pt-2.5">
+              <div className="flex flex-col">
+                <span className="text-xs text-muted">Thành tiền</span>
+                <b className="text-2xl tracking-tight">{formatVnd(preview.result.total)}</b>
+              </div>
+              {depositValue > 0 && remain != null && (
+                <div className="flex flex-col items-end">
+                  <span className="text-xs text-muted">Còn lại sau cọc</span>
+                  <b className={remain < 0 ? "text-debt" : "text-lg text-debt"}>
+                    {remain < 0 ? "Cọc lớn hơn thành tiền" : formatVnd(remain)}
+                  </b>
+                </div>
+              )}
+            </div>
+          </>
+        ) : (
+          <p className="text-sm text-muted">
+            {preview.error ??
+              (sized ? "Nhập kích thước để xem giá." : "Nhập đơn giá để xem thành tiền.")}
+          </p>
+        )}
+
+        {state?.error && (
+          <p role="alert" className="text-sm font-medium text-debt">
+            {state.error}
+          </p>
+        )}
+
+        <button
+          type="submit"
+          disabled={submitting}
+          className="h-12 rounded-xl bg-accent text-base font-bold text-white hover:bg-accent-strong disabled:opacity-60"
+        >
+          {submitting ? "Đang tạo đơn…" : "Tạo đơn"}
+        </button>
+      </div>
+    </form>
+  );
+}

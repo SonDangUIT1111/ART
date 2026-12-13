@@ -1,5 +1,6 @@
 import "server-only";
 import { cache } from "react";
+import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 
@@ -12,6 +13,9 @@ import { auth } from "@/auth";
  * RSC payload.
  */
 export const verifySession = cache(async () => {
+  // Auth.js may read crypto.getRandomValues() when there is no session, which
+  // Next forbids during prerendering. io() marks the rest as request-time work.
+  await io();
   const session = await auth();
   if (!session?.user) redirect("/login");
   return session.user;

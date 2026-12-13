@@ -14,7 +14,8 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:seed": "prisma db seed",
-    "db:studio": "prisma studio"
+    "db:studio": "prisma studio",
+    "test:int": "vitest run --config vitest.int.config.mts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "7.10.1",

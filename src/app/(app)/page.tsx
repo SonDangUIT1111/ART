@@ -1,16 +1,22 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import type { Metadata } from "next";
-import { formatVnd } from "@/lib/money";
+import { OrderCard } from "@/components/order-bits";
 import { getHomeData } from "@/server/dashboard";
 
 export const metadata: Metadata = { title: "Tổng quan" };
 
 export default function HomePage() {
   return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <p className="text-sm text-muted">Giai đoạn 0 · bản nền</p>
+    <div className="flex flex-col gap-5">
+      <div className="flex items-end justify-between gap-3">
         <h1 className="text-2xl font-extrabold">Tổng quan</h1>
+        <Link
+          href="/orders/new"
+          className="flex h-11 items-center gap-1.5 rounded-xl bg-accent px-4 font-bold text-white hover:bg-accent-strong"
+        >
+          <span aria-hidden="true" className="text-lg leading-none">+</span> Tạo đơn
+        </Link>
       </div>
       <Suspense fallback={<p className="text-sm text-muted">Đang tải…</p>}>
         <HomeContent />
@@ -20,30 +26,57 @@ export default function HomePage() {
 }
 
 async function HomeContent() {
-  const { inProgress, priceItems } = await getHomeData();
+  const { inProgress, done, upcoming, missingPrices } = await getHomeData();
 
   return (
     <>
-      <section className="rounded-2xl bg-ink p-5 text-white">
-        <p className="text-sm text-gray-300">Đơn đang làm</p>
-        <p className="text-3xl font-extrabold">{inProgress}</p>
-      </section>
+      {missingPrices > 0 && (
+        <Link
+          href="/prices"
+          className="flex items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm"
+        >
+          <span>
+            <b>{missingPrices} mục trong bảng giá đang là 0đ.</b> Nhập giá thật trước khi tạo đơn.
+          </span>
+          <span className="flex-none font-semibold text-accent">Mở bảng giá →</span>
+        </Link>
+      )}
 
-      <section className="overflow-hidden rounded-2xl border border-line bg-surface">
-        <h2 className="border-b border-line px-5 py-4 font-bold">Bảng giá</h2>
-        <ul>
-          {priceItems.map((item) => (
-            <li
-              key={item.id}
-              className="flex justify-between border-b border-line px-5 py-3 text-sm last:border-0"
-            >
-              <span>{item.label}</span>
-              <span className="font-semibold">
-                {formatVnd(item.price)}/{item.unit}
-              </span>
-            </li>
-          ))}
-        </ul>
+      <div className="grid grid-cols-2 gap-3">
+        <Link href="/orders" className="flex flex-col gap-1 rounded-2xl bg-ink p-4 text-white">
+          <span className="text-sm text-gray-300">Đang làm</span>
+          <b className="text-3xl">{inProgress}</b>
+        </Link>
+        <Link
+          href="/orders?status=DONE"
+          className="flex flex-col gap-1 rounded-2xl border border-line bg-surface p-4"
+        >
+          <span className="text-sm text-muted">Đã xong, chờ giao</span>
+          <b className="text-3xl">{done}</b>
+        </Link>
+      </div>
+
+      <section className="flex flex-col gap-3">
+        <div className="flex items-baseline justify-between">
+          <h2 className="text-lg font-bold">Sắp đến hạn</h2>
+          <Link href="/orders" className="text-sm font-semibold text-accent">
+            Xem tất cả
+          </Link>
+        </div>
+        {upcoming.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-gray-300 p-8 text-center text-sm text-muted">
+            Chưa có đơn nào đang làm.{" "}
+            <Link href="/orders/new" className="font-semibold text-accent">
+              Tạo đơn đầu tiên
+            </Link>
+          </div>
+        ) : (
+          <div className="grid gap-3 md:grid-cols-2">
+            {upcoming.map((order) => (
+              <OrderCard key={order.id} order={order} />
+            ))}
+          </div>
+        )}
       </section>
     </>
   );
