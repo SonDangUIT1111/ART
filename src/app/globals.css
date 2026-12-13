@@ -1,0 +1,26 @@
+@import "tailwindcss";
+
+/* Tokens from the v2 design canvas. */
+@theme {
+  --font-sans: var(--font-be-vietnam-pro), system-ui, sans-serif;
+
+  --color-canvas: #f3f4f6;
+  --color-surface: #ffffff;
+  --color-line: #e5e7eb;
+  --color-ink: #111827;
+  --color-muted: #4b5563;
+
+  --color-accent: #c2410c;
+  --color-accent-strong: #9a3412;
+  --color-accent-soft: #ffedd5;
+
+  --color-debt: #b91c1c;
+  --color-paid: #166534;
+
+  --color-status-progress-bg: #fef3c7;
+  --color-status-progress: #92400e;
+  --color-status-done-bg: #dbeafe;
+  --color-status-done: #1e40af;
+  --color-status-delivered-bg: #dcfce7;
+  --color-status-delivered: #166534;
+}
