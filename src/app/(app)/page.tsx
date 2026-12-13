@@ -27,7 +27,7 @@ export default function HomePage() {
 }
 
 async function HomeContent() {
-  const { inProgress, done, upcoming, missingPrices, debt } = await getHomeData();
+  const { inProgress, done, upcoming, missingPrices, debt, monthIncome, monthProfit } = await getHomeData();
 
   return (
     <>
@@ -43,6 +43,20 @@ async function HomeContent() {
         </Link>
       )}
 
+      <Link href="/stats" className="flex flex-col gap-3 rounded-2xl bg-ink p-4 text-white">
+        <span className="flex flex-col gap-1">
+          <span className="text-sm text-gray-300">Đã thu tháng này</span>
+          <b className="text-3xl tracking-tight">{formatVnd(monthIncome)}</b>
+        </span>
+        <span className="flex items-center justify-between text-sm">
+          <span className="text-gray-300">
+            Lãi tạm tính{" "}
+            <b className={monthProfit < 0 ? "text-red-300" : "text-green-300"}>{formatVnd(monthProfit)}</b>
+          </span>
+          <span className="text-gray-300">Thu chi →</span>
+        </span>
+      </Link>
+
       <Link
         href="/customers?debt=1"
         className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-surface p-4"
@@ -57,8 +71,8 @@ async function HomeContent() {
       </Link>
 
       <div className="grid grid-cols-2 gap-3">
-        <Link href="/orders" className="flex flex-col gap-1 rounded-2xl bg-ink p-4 text-white">
-          <span className="text-sm text-gray-300">Đang làm</span>
+        <Link href="/orders" className="flex flex-col gap-1 rounded-2xl border border-line bg-surface p-4">
+          <span className="text-sm text-muted">Đang làm</span>
           <b className="text-3xl">{inProgress}</b>
         </Link>
         <Link

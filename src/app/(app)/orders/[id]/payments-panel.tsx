@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState, useTransition } from "react";
+import { useActionState, useState, useTransition } from "react";
 import { formatVnd } from "@/lib/money";
 import {
   deletePaymentAction,
@@ -119,17 +119,14 @@ function PaymentForm({
   balance: number;
   onDone: () => void;
 }) {
-  const [state, action, pending] = useActionState<PaymentState, FormData>(
-    recordPaymentAction.bind(null, orderId),
-    null,
-  );
+  const [state, action, pending] = useActionState<PaymentState, FormData>(async (prev, fd) => {
+    const result = await recordPaymentAction(orderId, prev, fd);
+    if (result?.ok) onDone();
+    return result;
+  }, null);
   const [amount, setAmount] = useState(vnd.format(balance));
   const [method, setMethod] = useState<"CASH" | "TRANSFER">("CASH");
   const [note, setNote] = useState("");
-
-  useEffect(() => {
-    if (state?.ok) onDone();
-  }, [state, onDone]);
 
   return (
     <form action={action} className="flex flex-col gap-3 rounded-xl border border-line bg-canvas p-3">

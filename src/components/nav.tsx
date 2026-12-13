@@ -8,6 +8,7 @@ const ITEMS = [
   { href: "/", label: "Tổng quan", icon: "home" },
   { href: "/orders", label: "Đơn hàng", icon: "orders" },
   { href: "/customers", label: "Khách", icon: "customers" },
+  { href: "/stats", label: "Thu chi", icon: "stats", also: ["/expenses"] },
   { href: "/prices", label: "Bảng giá", icon: "prices" },
 ] as const;
 
@@ -38,6 +39,13 @@ function Icon({ name }: { name: (typeof ITEMS)[number]["icon"] }) {
       </svg>
     );
   }
+  if (name === "stats") {
+    return (
+      <svg {...common}>
+        <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />
+      </svg>
+    );
+  }
   if (name === "customers") {
     return (
       <svg {...common}>
@@ -54,16 +62,18 @@ function Icon({ name }: { name: (typeof ITEMS)[number]["icon"] }) {
   );
 }
 
-function isActive(pathname: string | null, href: string) {
+function isActive(pathname: string | null, item: (typeof ITEMS)[number]) {
   if (pathname == null) return false;
-  return href === "/" ? pathname === "/" : pathname.startsWith(href);
+  if (item.href === "/") return pathname === "/";
+  const prefixes: readonly string[] = ["also" in item ? item.also : [], item.href].flat();
+  return prefixes.some((p) => pathname.startsWith(p));
 }
 
 function SideNavLinks({ pathname }: { pathname: string | null }) {
   return (
     <nav className="flex flex-col gap-1" aria-label="Điều hướng chính">
       {ITEMS.map((item) => {
-        const active = isActive(pathname, item.href);
+        const active = isActive(pathname, item);
         return (
           <Link
             key={item.href}
@@ -86,16 +96,16 @@ function BottomNavLinks({ pathname }: { pathname: string | null }) {
   return (
     <nav
       aria-label="Điều hướng chính"
-      className="fixed inset-x-0 bottom-0 z-20 grid h-16 grid-cols-4 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
+      className="fixed inset-x-0 bottom-0 z-20 grid h-16 grid-cols-5 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
     >
       {ITEMS.map((item) => {
-        const active = isActive(pathname, item.href);
+        const active = isActive(pathname, item);
         return (
           <Link
             key={item.href}
             href={item.href}
             aria-current={active ? "page" : undefined}
-            className={`flex flex-col items-center justify-center gap-1 text-xs ${
+            className={`flex flex-col items-center justify-center gap-1 text-[11px] ${
               active ? "font-bold text-accent" : "font-medium text-muted"
             }`}
           >
