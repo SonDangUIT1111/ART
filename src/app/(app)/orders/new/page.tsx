@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { ORDER_TYPES, type OrderType } from "@/lib/pricing";
-import { loadPriceTable } from "@/server/orders";
+import { findCustomerByPhone, loadPriceTable } from "@/server/orders";
 import { OrderForm } from "./order-form";
 
 export const metadata: Metadata = { title: "Tạo đơn" };
@@ -39,5 +39,14 @@ async function FormLoader({
   const initialType = ORDER_TYPES.includes(type as OrderType)
     ? (type as OrderType)
     : "SIGNBOARD";
-  return <OrderForm priceTable={priceTable} initialType={initialType} />;
+  const phone = (Array.isArray(sp.phone) ? sp.phone[0] : sp.phone) ?? "";
+  const initialCustomer = phone ? await findCustomerByPhone(phone) : undefined;
+  return (
+    <OrderForm
+      priceTable={priceTable}
+      initialType={initialType}
+      initialPhone={phone}
+      initialCustomer={initialCustomer}
+    />
+  );
 }

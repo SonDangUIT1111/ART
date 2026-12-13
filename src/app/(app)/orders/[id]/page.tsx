@@ -13,6 +13,7 @@ import {
 import { formatVnd } from "@/lib/money";
 import { getOrder } from "@/server/orders";
 import { StatusActions } from "./status-actions";
+import { PaymentsPanel } from "./payments-panel";
 
 export const metadata: Metadata = { title: "Chi tiết đơn" };
 
@@ -34,9 +35,6 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
     </div>
   );
 }
-
-const PAYMENT_KIND = { DEPOSIT: "Đặt cọc", PAYMENT: "Thanh toán" } as const;
-const PAYMENT_METHOD = { CASH: "Tiền mặt", TRANSFER: "Chuyển khoản" } as const;
 
 async function OrderDetail({ params }: { params: PageProps<"/orders/[id]">["params"] }) {
   const { id } = await params;
@@ -75,7 +73,9 @@ async function OrderDetail({ params }: { params: PageProps<"/orders/[id]">["para
             <TypeBadge type={order.type} />
             {order.status === "CANCELLED" && <StatusBadge status={order.status} />}
           </div>
-          <b className="text-lg">{order.customer.name}</b>
+          <Link href={`/customers/${order.customer.id}`} className="text-lg font-bold hover:underline">
+            {order.customer.name}
+          </Link>
           <span className="text-sm text-muted">
             <a href={`tel:${order.customer.phone}`} className="underline-offset-2 hover:underline">
               {order.customer.phone}
@@ -134,24 +134,20 @@ async function OrderDetail({ params }: { params: PageProps<"/orders/[id]">["para
             <div className="h-full bg-green-600" style={{ width: `${paidPct}%` }} />
           </div>
         )}
-        {order.payments.length > 0 ? (
-          <ul className="border-t border-gray-100">
-            {order.payments.map((p) => (
-              <li key={p.id} className="flex min-h-13 items-center justify-between border-b border-gray-100 py-2 last:border-0">
-                <div className="flex flex-col">
-                  <span className="text-sm font-semibold">{PAYMENT_KIND[p.kind]}</span>
-                  <span className="text-xs text-muted">
-                    {formatShortDate(p.paidAt)} · {PAYMENT_METHOD[p.method]}
-                  </span>
-                </div>
-                <b className="text-sm">{formatVnd(p.amount)}</b>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-sm text-muted">Chưa có khoản thanh toán nào.</p>
-        )}
-        <p className="text-xs text-muted">Ghi nhận thanh toán sẽ có ở giai đoạn 2.</p>
+        <PaymentsPanel
+          orderId={order.id}
+          balance={order.balance}
+          cancelled={order.status === "CANCELLED"}
+          payments={order.payments.map((p) => ({
+            id: p.id,
+            amount: p.amount,
+            kind: p.kind,
+            method: p.method,
+            paidAt: p.paidAt.toISOString(),
+            note: p.note,
+            batchId: p.batchId,
+          }))}
+        />
       </section>
 
       <section className="flex flex-col rounded-2xl border border-line bg-surface px-4 py-2">

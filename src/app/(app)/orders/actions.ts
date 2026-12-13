@@ -11,6 +11,7 @@ import {
   findCustomerByPhone,
   updateOrderStatus,
 } from "@/server/orders";
+import { PaymentError, deletePayment, recordPayment } from "@/server/payments";
 
 export type CreateOrderState = {
   error?: string;
@@ -104,4 +105,39 @@ export async function setOrderStatusAction(
   }
   revalidatePath("/", "layout");
   return null;
+}
+
+export type PaymentState = { error?: string; ok?: boolean } | null;
+
+const methodSchema = z.enum(["CASH", "TRANSFER"], { error: "Chọn hình thức trả" });
+
+export async function recordPaymentAction(
+  orderId: string,
+  _prev: PaymentState,
+  formData: FormData,
+): Promise<PaymentState> {
+  const amount = Number(moneyField(formData, "amount") ?? "");
+  const method = methodSchema.safeParse(formData.get("method"));
+  if (!Number.isInteger(amount) || amount <= 0) return { error: "Nhập số tiền hợp lệ." };
+  if (!method.success) return { error: method.error.issues[0].message };
+
+  try {
+    await recordPayment(orderId, { amount, method: method.data, note: text(formData, "note") });
+  } catch (error) {
+    if (error instanceof PaymentError) return { error: error.message };
+    throw error;
+  }
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+export async function deletePaymentAction(paymentId: string): Promise<PaymentState> {
+  try {
+    await deletePayment(paymentId);
+  } catch (error) {
+    if (error instanceof PaymentError) return { error: error.message };
+    throw error;
+  }
+  revalidatePath("/", "layout");
+  return { ok: true };
 }

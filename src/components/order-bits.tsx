@@ -64,6 +64,10 @@ export function OrderCard({ order }: { order: OrderCardData }) {
           order.dueDate && (
             <span className="text-xs text-muted">Hẹn giao {formatShortDate(order.dueDate)}</span>
           )
+        ) : order.status === "DELIVERED" && order.balance > 0 ? (
+          <span className="rounded-full bg-red-100 px-2 py-1 text-xs font-semibold text-debt">
+            Đã giao · còn nợ
+          </span>
         ) : (
           <StatusBadge status={order.status} />
         )}

@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 const ITEMS = [
   { href: "/", label: "Tổng quan", icon: "home" },
   { href: "/orders", label: "Đơn hàng", icon: "orders" },
+  { href: "/customers", label: "Khách", icon: "customers" },
   { href: "/prices", label: "Bảng giá", icon: "prices" },
 ] as const;
 
@@ -34,6 +35,14 @@ function Icon({ name }: { name: (typeof ITEMS)[number]["icon"] }) {
       <svg {...common}>
         <rect x="5" y="3" width="14" height="18" rx="2" />
         <path d="M9 8h6M9 12h6M9 16h4" />
+      </svg>
+    );
+  }
+  if (name === "customers") {
+    return (
+      <svg {...common}>
+        <circle cx="9" cy="8" r="4" />
+        <path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 11a3 3 0 1 0 0-6M22 21c0-3-2-5-5-5.5" />
       </svg>
     );
   }
@@ -77,7 +86,7 @@ function BottomNavLinks({ pathname }: { pathname: string | null }) {
   return (
     <nav
       aria-label="Điều hướng chính"
-      className="fixed inset-x-0 bottom-0 z-20 grid h-16 grid-cols-3 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
+      className="fixed inset-x-0 bottom-0 z-20 grid h-16 grid-cols-4 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
     >
       {ITEMS.map((item) => {
         const active = isActive(pathname, item.href);

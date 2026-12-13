@@ -1,72 +1,13 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { RedirectSignal, session } from "../../../../test/helpers";
+import { session } from "../../../../test/helpers";
+import { create, form, resetDb, signboard } from "../../../../test/fixtures";
 import { db } from "@/lib/db";
 import { PRICE_KEYS } from "@/lib/pricing";
 import { listOrders, findCustomerByPhone } from "@/server/orders";
-import { createOrderAction, setOrderStatusAction } from "./actions";
+import { setOrderStatusAction } from "./actions";
 import { savePricesAction } from "../prices/actions";
 
-// Test fixture prices, not the shop's real prices.
-const PRICES: Record<string, number> = {
-  [PRICE_KEYS.decal]: 100_000,
-  [PRICE_KEYS.banner]: 70_000,
-  [PRICE_KEYS.signBat1Face]: 180_000,
-  [PRICE_KEYS.signBat2Face]: 250_000,
-  [PRICE_KEYS.signTole1Face]: 450_000,
-  [PRICE_KEYS.signTole2Face1Layer]: 550_000,
-  [PRICE_KEYS.signTole2Face2Layer]: 650_000,
-  [PRICE_KEYS.signFooter]: 150_000,
-  [PRICE_KEYS.signDelivery]: 100_000,
-};
-
-function form(fields: Record<string, string>) {
-  const fd = new FormData();
-  for (const [k, v] of Object.entries(fields)) fd.set(k, v);
-  return fd;
-}
-
-const signboard = {
-  type: "SIGNBOARD",
-  phone: "0903 456 789",
-  name: "Anh Tuấn",
-  width: "3",
-  height: "0,8",
-  quantity: "1",
-  material: "TOLE",
-  faces: "2",
-  toleLayers: "1",
-  hasFooter: "on",
-  hasDelivery: "on",
-  extraCost: "860.000",
-  deposit: "1.000.000",
-};
-
-/** Runs the create action and returns the new order id from the redirect. */
-async function create(fields: Record<string, string>) {
-  try {
-    const state = await createOrderAction(null, form(fields));
-    return { state, id: null };
-  } catch (e) {
-    if (e instanceof RedirectSignal) return { state: null, id: e.url.replace("/orders/", "") };
-    throw e;
-  }
-}
-
-beforeEach(async () => {
-  session.user = { id: "test-user", name: "Test" };
-  await db.$executeRawUnsafe(
-    'TRUNCATE "Payment", "Order", "Customer", "OrderCounter", "PriceItem", "Expense" CASCADE',
-  );
-  await db.priceItem.createMany({
-    data: Object.entries(PRICES).map(([key, price], i) => ({
-      key,
-      price,
-      label: key,
-      unit: "m²",
-      sortOrder: i,
-    })),
-  });
-});
+beforeEach(resetDb);
 
 afterAll(() => db.$disconnect());
 

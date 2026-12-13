@@ -125,9 +125,14 @@ type Customer = { name: string; phone: string; debt: number } | null;
 export function OrderForm({
   priceTable,
   initialType,
+  initialPhone = "",
+  initialCustomer,
 }: {
   priceTable: PriceTable;
   initialType: OrderType;
+  initialPhone?: string;
+  /** Looked up on the server when the page is opened with ?phone=. */
+  initialCustomer?: Customer;
 }) {
   const [state, formAction, submitting] = useActionState<CreateOrderState, FormData>(
     createOrderAction,
@@ -136,9 +141,9 @@ export function OrderForm({
   const fe = state?.fieldErrors ?? {};
 
   const [type, setType] = useState<OrderType>(initialType);
-  const [phone, setPhone] = useState("");
-  const [name, setName] = useState("");
-  const [customer, setCustomer] = useState<Customer | undefined>(undefined);
+  const [phone, setPhone] = useState(initialPhone);
+  const [name, setName] = useState(initialCustomer?.name ?? "");
+  const [customer, setCustomer] = useState<Customer | undefined>(initialCustomer);
   const [looking, startLookup] = useTransition();
 
   const [width, setWidth] = useState("");

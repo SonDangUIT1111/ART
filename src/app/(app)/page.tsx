@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { OrderCard } from "@/components/order-bits";
+import { formatVnd } from "@/lib/money";
 import { getHomeData } from "@/server/dashboard";
 
 export const metadata: Metadata = { title: "Tổng quan" };
@@ -26,7 +27,7 @@ export default function HomePage() {
 }
 
 async function HomeContent() {
-  const { inProgress, done, upcoming, missingPrices } = await getHomeData();
+  const { inProgress, done, upcoming, missingPrices, debt } = await getHomeData();
 
   return (
     <>
@@ -41,6 +42,19 @@ async function HomeContent() {
           <span className="flex-none font-semibold text-accent">Mở bảng giá →</span>
         </Link>
       )}
+
+      <Link
+        href="/customers?debt=1"
+        className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-surface p-4"
+      >
+        <span className="flex flex-col gap-1">
+          <span className="text-sm text-muted">Khách còn nợ</span>
+          <b className={`text-2xl ${debt.debt > 0 ? "text-debt" : "text-paid"}`}>{formatVnd(debt.debt)}</b>
+        </span>
+        <span className="text-sm text-muted">
+          {debt.debtors > 0 ? `${debt.debtors} khách →` : "Không ai nợ"}
+        </span>
+      </Link>
 
       <div className="grid grid-cols-2 gap-3">
         <Link href="/orders" className="flex flex-col gap-1 rounded-2xl bg-ink p-4 text-white">

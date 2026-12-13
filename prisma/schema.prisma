@@ -99,9 +99,12 @@ model Payment {
   method  PaymentMethod @default(CASH)
   paidAt  DateTime      @default(now())
   note    String?
+  /// Shared by the payments of one bulk payment across several orders.
+  batchId String?
 
   @@index([orderId])
   @@index([paidAt])
+  @@index([batchId])
 }
 
 /// Replaces the old position-based ServicePrice list: every price has a stable key.

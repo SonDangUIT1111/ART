@@ -56,7 +56,9 @@ src/
     money.ts
   server/              Data Access Layer: mọi hàm đọc/ghi dữ liệu
     session.ts         verifySession(): bắt buộc gọi đầu mỗi hàm trong server/
-    orders.ts          createOrder(): một transaction
+    orders.ts          Tạo, liệt kê, đổi trạng thái đơn
+    payments.ts        Ghi nhận / trả gộp / xoá thanh toán (khoá dòng đơn bằng FOR UPDATE)
+    customers.ts       Danh sách khách, công nợ
     dashboard.ts
   app/
     login/
