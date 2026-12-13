@@ -1,0 +1,134 @@
+// ThaiSonArt v2 – data model.
+// Money is stored as integer VND. Sizes are stored in centimetres.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum OrderType {
+  DECAL
+  BANNER
+  SIGNBOARD
+  OTHER
+}
+
+/// Production progress. Payment progress is derived from Payment rows.
+enum OrderStatus {
+  IN_PROGRESS
+  DONE
+  DELIVERED
+  CANCELLED
+}
+
+enum PaymentKind {
+  DEPOSIT
+  PAYMENT
+}
+
+enum PaymentMethod {
+  CASH
+  TRANSFER
+}
+
+model User {
+  id           String   @id @default(cuid())
+  username     String   @unique
+  name         String
+  passwordHash String
+  createdAt    DateTime @default(now())
+}
+
+model Customer {
+  id        String   @id @default(cuid())
+  name      String
+  phone     String   @unique
+  note      String?
+  orders    Order[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Order {
+  id         String      @id @default(cuid())
+  /// Human-friendly code, e.g. BH-0412.
+  code       String      @unique
+  type       OrderType
+  status     OrderStatus @default(IN_PROGRESS)
+  customerId String
+  customer   Customer    @relation(fields: [customerId], references: [id])
+
+  widthCm  Int?
+  heightCm Int?
+  quantity Int  @default(1)
+  /// Type-specific options, e.g. signboard material, faces, tole layers, footer, delivery.
+  options  Json?
+
+  /// Price item key used at creation time (null for OTHER).
+  priceKey  String?
+  /// Unit price snapshot at creation time, so later price changes never rewrite old orders.
+  unitPrice Int
+  extraCost Int     @default(0)
+  subtotal  Int
+  discount  Int     @default(0)
+  total     Int
+
+  imageUrl String?
+  note     String?
+  dueDate  DateTime?
+
+  payments  Payment[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([customerId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model Payment {
+  id      String        @id @default(cuid())
+  orderId String
+  order   Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  amount  Int
+  kind    PaymentKind   @default(PAYMENT)
+  method  PaymentMethod @default(CASH)
+  paidAt  DateTime      @default(now())
+  note    String?
+
+  @@index([orderId])
+  @@index([paidAt])
+}
+
+/// Replaces the old position-based ServicePrice list: every price has a stable key.
+model PriceItem {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  label     String
+  unit      String
+  price     Int
+  sortOrder Int      @default(0)
+  updatedAt DateTime @updatedAt
+}
+
+/// Replaces ImportMaterialRecord.
+model Expense {
+  id        String   @id @default(cuid())
+  note      String
+  amount    Int
+  category  String?
+  spentAt   DateTime @default(now())
+  createdAt DateTime @default(now())
+
+  @@index([spentAt])
+}
+
+/// Per-type running number for order codes.
+model OrderCounter {
+  type  OrderType @id
+  value Int       @default(0)
+}
