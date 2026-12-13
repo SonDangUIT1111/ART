@@ -69,7 +69,8 @@ src/
 
 - **Tiền là số nguyên VND, kích thước là cm.** Form nhập mét, đổi sang cm ở `lib/validation`.
 - **Giá chỉ tính ở server** bằng `calculateOrder()`. Client có thể dùng cùng hàm này để xem trước, nhưng server luôn tính lại.
-- **Đơn giá được lưu lại trên đơn** (`unitPrice`, `priceKey`), nên đổi bảng giá không làm thay đổi đơn cũ.
+- **Đơn giá được lưu lại trên đơn** (`unitPrice`, `priceKey`, `footer`, `delivery`), nên đổi bảng giá không làm thay đổi đơn cũ.
+- **Sửa đơn giữ giá lúc tạo.** Khi sửa, đơn được tính lại bằng `snapshotPriceTable()`: giá đã lưu trên đơn, chỉ phần mới thêm (đổi chất liệu, thêm chân bảng…) mới lấy giá hiện tại. Không đổi được loại đơn (mã đơn theo loại), không sửa được đơn đã huỷ, và thành tiền mới không được thấp hơn số khách đã trả.
 - **Công nợ và doanh thu không lưu riêng.** Công nợ = tổng `Order.total` − tổng `Payment.amount`. Doanh thu tính theo `Payment.paidAt`, chi phí theo `Expense.spentAt`.
 - **Kiểm tra đăng nhập ở DAL, không ở layout.** Next render layout và page song song, nên chặn ở layout không ngăn dữ liệu của page lọt vào phản hồi. Mọi hàm trong `src/server/` phải gọi `verifySession()` trước tiên.
 - Phần đọc cookie hoặc dữ liệu phải nằm trong `<Suspense>` (Cache Components bật mặc định). Hook `usePathname()` cũng vậy trên route động.
@@ -84,7 +85,7 @@ DATABASE_URL=$T DIRECT_URL=$T pnpm db:deploy
 TEST_DATABASE_URL=$T pnpm test:int
 ```
 
-Test gọi thẳng server action (tạo đơn, đổi trạng thái, lưu bảng giá), dùng session giả (xem `test/int-setup.ts`).
+Test gọi thẳng server action (tạo và sửa đơn, đổi trạng thái, thanh toán, chi phí, lưu bảng giá), dùng session giả (xem `test/int-setup.ts`).
 
 ## Deploy lên Vercel
 
@@ -92,3 +93,13 @@ Test gọi thẳng server action (tạo đơn, đổi trạng thái, lưu bảng
 2. Import repo vào Vercel và thêm các biến môi trường `DATABASE_URL`, `DIRECT_URL`, `AUTH_SECRET`.
 3. Đặt Build Command là `pnpm db:deploy && pnpm build` để migration chạy trước mỗi lần deploy.
 4. Chạy seed một lần từ máy, trỏ tới database production: `DIRECT_URL=... SEED_ADMIN_USERNAME=... SEED_ADMIN_PASSWORD=... pnpm db:seed`.
+
+### Việc làm khi deploy production: upload ảnh mẫu
+
+Chưa làm, để tới lúc deploy vì cần Vercel Blob (chỉ có trên Vercel). Cột `Order.imageUrl` đã có sẵn trong schema, chỉ còn thiếu phần upload và hiển thị:
+
+1. Trên Vercel, tạo một Blob store và gắn vào project. Vercel tự thêm biến `BLOB_READ_WRITE_TOKEN`; chạy `vercel env pull` để có biến này ở máy.
+2. `pnpm add @vercel/blob`, rồi thêm ô chọn ảnh (cho phép chụp bằng camera điện thoại) vào form tạo và sửa đơn.
+3. Upload thẳng từ trình duyệt lên Blob (`upload()` của `@vercel/blob/client`) qua một Route Handler dùng `handleUpload()`. Không gửi file qua server action: body của server action mặc định chỉ 1 MB, còn ảnh chụp điện thoại thường 2–5 MB. Trong `onBeforeGenerateToken` phải gọi `verifySession()`, chỉ cho `image/*` và đặt `maximumSizeInBytes` (ví dụ 10 MB). Upload xong mới lưu URL vào `Order.imageUrl`, qua server action có kiểm tra URL thuộc Blob store của mình.
+4. Hiện ảnh ở trang chi tiết đơn (bấm để xem lớn), thêm hostname của Blob vào `images.remotePatterns` trong `next.config.ts` nếu dùng `next/image`.
+5. Khi thay hoặc xoá ảnh, xoá luôn file cũ trên Blob (`del()`), để không tốn dung lượng.

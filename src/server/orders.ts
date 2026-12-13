@@ -1,13 +1,17 @@
 import "server-only";
 import { db } from "@/lib/db";
 import {
+  PRICE_KEYS,
   calculateOrder,
   orderBalance,
   type OrderType,
+  type PriceKey,
+  type PricingResult,
   type PriceTable,
   type PricingInput,
 } from "@/lib/pricing";
 import { canTransition, normalizePhone, type OrderStatus } from "@/lib/orders";
+import { formatVnd } from "@/lib/money";
 import type { CreateOrderData } from "@/lib/validation/order";
 import type { Prisma } from "@/generated/prisma/client";
 import { verifySession } from "./session";
@@ -45,6 +49,47 @@ function toPriceTable(items: { key: string; price: number }[]): PriceTable {
   return Object.fromEntries(items.map((i) => [i.key, i.price])) as PriceTable;
 }
 
+/** A user-facing order error: its message is safe to show in the form. */
+export class OrderError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "OrderError";
+  }
+}
+
+/**
+ * Prices for re-pricing an existing order: today's table, overridden by what
+ * the order was charged at creation. Editing a note or a size never picks up
+ * a price change; only an option the order did not have uses today's price.
+ */
+export function snapshotPriceTable(
+  table: PriceTable,
+  order: { priceKey: string | null; unitPrice: number; footer: number; delivery: number },
+): PriceTable {
+  const merged: PriceTable = { ...table };
+  if (order.priceKey) merged[order.priceKey as PriceKey] = order.unitPrice;
+  if (order.footer > 0) merged[PRICE_KEYS.signFooter] = order.footer;
+  if (order.delivery > 0) merged[PRICE_KEYS.signDelivery] = order.delivery;
+  return merged;
+}
+
+/** Columns shared by create and update, from validated input and its price. */
+function orderColumns(data: CreateOrderData, price: PricingResult) {
+  return {
+    widthCm: data.type === "OTHER" ? null : data.width,
+    heightCm: data.type === "OTHER" ? null : data.height,
+    quantity: data.quantity,
+    priceKey: price.priceKey,
+    unitPrice: price.unitPrice,
+    footer: price.footer,
+    delivery: price.delivery,
+    extraCost: price.extraCost,
+    subtotal: price.subtotal,
+    discount: price.discount,
+    total: price.total,
+  };
+}
+
 export async function loadPriceTable(): Promise<PriceTable> {
   await verifySession();
   return toPriceTable(await db.priceItem.findMany());
@@ -63,7 +108,7 @@ export async function createOrder(data: CreateOrderData) {
     );
 
     if (data.deposit > price.total) {
-      throw new Error("Tiền cọc không được lớn hơn thành tiền.");
+      throw new OrderError("Tiền cọc không được lớn hơn thành tiền.");
     }
 
     const customer = await tx.customer.upsert({
@@ -84,16 +129,8 @@ export async function createOrder(data: CreateOrderData) {
         code,
         type: data.type,
         customerId: customer.id,
-        widthCm: data.type === "OTHER" ? null : data.width,
-        heightCm: data.type === "OTHER" ? null : data.height,
-        quantity: data.quantity,
+        ...orderColumns(data, price),
         options: data.type === "SIGNBOARD" ? data.options : undefined,
-        priceKey: price.priceKey,
-        unitPrice: price.unitPrice,
-        extraCost: price.extraCost,
-        subtotal: price.subtotal,
-        discount: price.discount,
-        total: price.total,
         note: data.note,
         imageUrl: data.imageUrl,
         dueDate: data.dueDate,
@@ -105,6 +142,68 @@ export async function createOrder(data: CreateOrderData) {
       include: { customer: true, payments: true },
     });
   });
+}
+
+/**
+ * Edits an order in one transaction. The type and code never change; the
+ * order is re-priced with its snapshotted prices, and the new total may not
+ * drop below what the customer has already paid.
+ */
+export async function updateOrder(id: string, data: CreateOrderData) {
+  await verifySession();
+  return db.$transaction(async (tx) => {
+    // Same row lock as payments, so an edit and a payment cannot race.
+    const locked = await tx.$queryRaw<{ id: string }[]>`
+      SELECT id FROM "Order" WHERE id = ${id} FOR UPDATE`;
+    if (locked.length === 0) throw new OrderError("Không tìm thấy đơn.");
+
+    const order = await tx.order.findUniqueOrThrow({
+      where: { id },
+      include: { payments: { select: { amount: true } } },
+    });
+    if (order.status === "CANCELLED") {
+      throw new OrderError("Đơn đã huỷ. Mở lại đơn trước khi sửa.");
+    }
+    if (order.type !== data.type) {
+      throw new OrderError("Không đổi được loại đơn.");
+    }
+
+    const price = calculateOrder(
+      toPricingInput(data),
+      snapshotPriceTable(toPriceTable(await tx.priceItem.findMany()), order),
+    );
+    const paid = order.payments.reduce((sum, p) => sum + p.amount, 0);
+    if (price.total < paid) {
+      throw new OrderError(
+        `Thành tiền mới (${formatVnd(price.total)}) nhỏ hơn số khách đã trả (${formatVnd(paid)}). Xoá bớt khoản thanh toán trước.`,
+      );
+    }
+
+    const customer = await tx.customer.upsert({
+      where: { phone: data.customer.phone },
+      update: { name: data.customer.name },
+      create: { phone: data.customer.phone, name: data.customer.name },
+    });
+
+    return tx.order.update({
+      where: { id },
+      data: {
+        customerId: customer.id,
+        ...orderColumns(data, price),
+        options: data.type === "SIGNBOARD" ? data.options : undefined,
+        note: data.note ?? null,
+        dueDate: data.dueDate ?? null,
+      },
+    });
+  });
+}
+
+/** The order plus the price table the edit form previews with. */
+export async function getOrderForEdit(id: string) {
+  const order = await getOrder(id);
+  if (!order) return null;
+  const table = snapshotPriceTable(await loadPriceTable(), order);
+  return { order, priceTable: table };
 }
 
 export type OrderFilters = {

@@ -5,10 +5,12 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { PricingError } from "@/lib/pricing";
 import { ORDER_STATUSES } from "@/lib/orders";
-import { createOrderSchema } from "@/lib/validation/order";
+import { createOrderSchema, type CreateOrderData } from "@/lib/validation/order";
 import {
+  OrderError,
   createOrder,
   findCustomerByPhone,
+  updateOrder,
   updateOrderStatus,
 } from "@/server/orders";
 import { PaymentError, deletePayment, recordPayment } from "@/server/payments";
@@ -28,11 +30,11 @@ function moneyField(formData: FormData, key: string): string | undefined {
   return text(formData, key)?.replace(/[.\s,đ]/g, "");
 }
 
-export async function createOrderAction(
-  _prev: CreateOrderState,
+/** Validates the order form. The type comes from the caller when editing. */
+function parseOrderForm(
   formData: FormData,
-): Promise<CreateOrderState> {
-  const type = text(formData, "type");
+  type: string | undefined,
+): { data: CreateOrderData } | { state: NonNullable<CreateOrderState> } {
   const raw = {
     type,
     customer: { phone: text(formData, "phone") ?? "", name: text(formData, "name") ?? "" },
@@ -58,22 +60,52 @@ export async function createOrderAction(
   };
 
   const parsed = createOrderSchema.safeParse(raw);
-  if (!parsed.success) {
-    const fieldErrors: Record<string, string> = {};
-    for (const issue of parsed.error.issues) {
-      const key = issue.path.at(-1);
-      if (typeof key === "string" && !fieldErrors[key]) fieldErrors[key] = issue.message;
-    }
-    return { error: "Vui lòng kiểm tra lại các ô được đánh dấu.", fieldErrors };
+  if (parsed.success) return { data: parsed.data };
+  const fieldErrors: Record<string, string> = {};
+  for (const issue of parsed.error.issues) {
+    const key = issue.path.at(-1);
+    if (typeof key === "string" && !fieldErrors[key]) fieldErrors[key] = issue.message;
   }
+  return { state: { error: "Vui lòng kiểm tra lại các ô được đánh dấu.", fieldErrors } };
+}
+
+export async function createOrderAction(
+  _prev: CreateOrderState,
+  formData: FormData,
+): Promise<CreateOrderState> {
+  const parsed = parseOrderForm(formData, text(formData, "type"));
+  if ("state" in parsed) return parsed.state;
 
   let orderId: string;
   try {
     orderId = (await createOrder(parsed.data)).id;
   } catch (error) {
     if (error instanceof PricingError) return { error: error.message };
-    if (error instanceof Error && error.message.startsWith("Tiền cọc")) {
+    if (error instanceof OrderError) {
       return { error: error.message, fieldErrors: { deposit: error.message } };
+    }
+    throw error;
+  }
+
+  revalidatePath("/", "layout");
+  redirect(`/orders/${orderId}`);
+}
+
+/** Saves an edited order. The type is the order's own; the form cannot change it. */
+export async function updateOrderAction(
+  orderId: string,
+  type: string,
+  _prev: CreateOrderState,
+  formData: FormData,
+): Promise<CreateOrderState> {
+  const parsed = parseOrderForm(formData, type);
+  if ("state" in parsed) return parsed.state;
+
+  try {
+    await updateOrder(orderId, parsed.data);
+  } catch (error) {
+    if (error instanceof PricingError || error instanceof OrderError) {
+      return { error: error.message };
     }
     throw error;
   }

@@ -72,6 +72,9 @@ model Order {
   priceKey  String?
   /// Unit price snapshot at creation time, so later price changes never rewrite old orders.
   unitPrice Int
+  /// Signboard footer and delivery charges snapshotted at creation time.
+  footer    Int     @default(0)
+  delivery  Int     @default(0)
   extraCost Int     @default(0)
   subtotal  Int
   discount  Int     @default(0)

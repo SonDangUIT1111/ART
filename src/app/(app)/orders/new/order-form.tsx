@@ -16,6 +16,7 @@ import { formatVnd } from "@/lib/money";
 import {
   createOrderAction,
   lookupCustomerAction,
+  updateOrderAction,
   type CreateOrderState,
 } from "../actions";
 
@@ -122,46 +123,69 @@ function MoneyInput({
 
 type Customer = { name: string; phone: string; debt: number } | null;
 
+/** Form field values as the user types them (sizes in metres, money as text). */
+export type OrderFormValues = {
+  phone: string;
+  name: string;
+  width: string;
+  height: string;
+  quantity: string;
+  unitPrice: string;
+  sign: SignboardOptions;
+  extraCost: string;
+  discount: string;
+  dueDate: string;
+  note: string;
+};
+
+const DEFAULT_SIGN: SignboardOptions = {
+  material: "TOLE",
+  faces: 1,
+  toleLayers: 1,
+  hasFooter: false,
+  hasDelivery: false,
+};
+
 export function OrderForm({
   priceTable,
   initialType,
   initialPhone = "",
   initialCustomer,
+  initial,
+  edit,
 }: {
   priceTable: PriceTable;
   initialType: OrderType;
   initialPhone?: string;
   /** Looked up on the server when the page is opened with ?phone=. */
   initialCustomer?: Customer;
+  /** Pre-filled values, when editing. */
+  initial?: OrderFormValues;
+  /** Editing an existing order: its type is fixed and payments are kept. */
+  edit?: { orderId: string; paid: number };
 }) {
   const [state, formAction, submitting] = useActionState<CreateOrderState, FormData>(
-    createOrderAction,
+    edit ? updateOrderAction.bind(null, edit.orderId, initialType) : createOrderAction,
     null,
   );
   const fe = state?.fieldErrors ?? {};
 
   const [type, setType] = useState<OrderType>(initialType);
-  const [phone, setPhone] = useState(initialPhone);
-  const [name, setName] = useState(initialCustomer?.name ?? "");
+  const [phone, setPhone] = useState(initial?.phone ?? initialPhone);
+  const [name, setName] = useState(initial?.name ?? initialCustomer?.name ?? "");
   const [customer, setCustomer] = useState<Customer | undefined>(initialCustomer);
   const [looking, startLookup] = useTransition();
 
-  const [width, setWidth] = useState("");
-  const [height, setHeight] = useState("");
-  const [quantity, setQuantity] = useState("1");
-  const [unitPrice, setUnitPrice] = useState("");
-  const [sign, setSign] = useState<SignboardOptions>({
-    material: "TOLE",
-    faces: 1,
-    toleLayers: 1,
-    hasFooter: false,
-    hasDelivery: false,
-  });
-  const [extraCost, setExtraCost] = useState("");
-  const [discount, setDiscount] = useState("");
+  const [width, setWidth] = useState(initial?.width ?? "");
+  const [height, setHeight] = useState(initial?.height ?? "");
+  const [quantity, setQuantity] = useState(initial?.quantity ?? "1");
+  const [unitPrice, setUnitPrice] = useState(initial?.unitPrice ?? "");
+  const [sign, setSign] = useState<SignboardOptions>(initial?.sign ?? DEFAULT_SIGN);
+  const [extraCost, setExtraCost] = useState(initial?.extraCost ?? "");
+  const [discount, setDiscount] = useState(initial?.discount ?? "");
   const [deposit, setDeposit] = useState("");
-  const [dueDate, setDueDate] = useState("");
-  const [note, setNote] = useState("");
+  const [dueDate, setDueDate] = useState(initial?.dueDate ?? "");
+  const [note, setNote] = useState(initial?.note ?? "");
 
   const sized = type !== "OTHER";
   const showLayers = type === "SIGNBOARD" && sign.material === "TOLE" && sign.faces === 2;
@@ -197,7 +221,8 @@ export function OrderForm({
     }
   }, [type, width, height, quantity, unitPrice, sign, showLayers, extraCost, discount, priceTable]);
 
-  const depositValue = deposit ? toInt(deposit) : 0;
+  // When editing, what the customer has paid plays the role of the deposit.
+  const depositValue = edit ? edit.paid : deposit ? toInt(deposit) : 0;
   const remain = preview.result ? preview.result.total - depositValue : null;
   const unitMissing =
     preview.result && preview.result.priceKey && preview.result.unitPrice === 0;
@@ -216,6 +241,11 @@ export function OrderForm({
 
   return (
     <form action={formAction} className="flex flex-col gap-4" noValidate>
+      {edit ? (
+        <p className="text-sm text-muted">
+          Loại đơn: <b className="text-ink">{TYPE_LABEL[type]}</b> (không đổi được, vì mã đơn theo loại)
+        </p>
+      ) : (
       <fieldset className="grid grid-cols-4 gap-1.5">
         <legend className="sr-only">Loại đơn</legend>
         {TYPE_ORDER.map((t) => (
@@ -235,6 +265,7 @@ export function OrderForm({
           </label>
         ))}
       </fieldset>
+      )}
 
       <section className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4">
         <h2 className="font-bold">Khách hàng</h2>
@@ -281,7 +312,11 @@ export function OrderForm({
           </div>
         )}
         {!looking && customer === null && (
-          <p className="text-sm text-muted">Khách mới, sẽ được lưu khi tạo đơn.</p>
+          <p className="text-sm text-muted">
+            {edit
+              ? "Khách mới, đơn sẽ chuyển sang khách này khi lưu."
+              : "Khách mới, sẽ được lưu khi tạo đơn."}
+          </p>
         )}
       </section>
 
@@ -396,9 +431,11 @@ export function OrderForm({
         <Field label="Giảm giá" error={fe.discount}>
           <MoneyInput name="discount" value={discount} onChange={setDiscount} invalid={!!fe.discount} />
         </Field>
-        <Field label="Khách đặt cọc" error={fe.deposit}>
-          <MoneyInput name="deposit" value={deposit} onChange={setDeposit} invalid={!!fe.deposit} />
-        </Field>
+        {!edit && (
+          <Field label="Khách đặt cọc" error={fe.deposit}>
+            <MoneyInput name="deposit" value={deposit} onChange={setDeposit} invalid={!!fe.deposit} />
+          </Field>
+        )}
         <Field label="Hẹn giao" error={fe.dueDate}>
           <input name="dueDate" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} className={inputCls} />
         </Field>
@@ -448,9 +485,15 @@ export function OrderForm({
               </div>
               {depositValue > 0 && remain != null && (
                 <div className="flex flex-col items-end">
-                  <span className="text-xs text-muted">Còn lại sau cọc</span>
+                  <span className="text-xs text-muted">
+                    {edit ? `Đã trả ${formatVnd(edit.paid)} · còn nợ` : "Còn lại sau cọc"}
+                  </span>
                   <b className={remain < 0 ? "text-debt" : "text-lg text-debt"}>
-                    {remain < 0 ? "Cọc lớn hơn thành tiền" : formatVnd(remain)}
+                    {remain < 0
+                      ? edit
+                        ? "Thấp hơn số đã trả"
+                        : "Cọc lớn hơn thành tiền"
+                      : formatVnd(remain)}
                   </b>
                 </div>
               )}
@@ -474,7 +517,13 @@ export function OrderForm({
           disabled={submitting}
           className="h-12 rounded-xl bg-accent text-base font-bold text-white hover:bg-accent-strong disabled:opacity-60"
         >
-          {submitting ? "Đang tạo đơn…" : "Tạo đơn"}
+          {edit
+            ? submitting
+              ? "Đang lưu…"
+              : "Lưu thay đổi"
+            : submitting
+              ? "Đang tạo đơn…"
+              : "Tạo đơn"}
         </button>
       </div>
     </form>

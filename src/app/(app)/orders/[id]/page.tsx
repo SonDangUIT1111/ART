@@ -43,14 +43,6 @@ async function OrderDetail({ params }: { params: PageProps<"/orders/[id]">["para
 
   const stepIndex = STATUS_STEPS.indexOf(order.status);
   const paidPct = order.total > 0 ? Math.min(100, Math.round((order.paid / order.total) * 100)) : 100;
-  // Footer + delivery are not stored separately: derive them for signboards
-  // with the same integer maths as lib/pricing.
-  const surcharges =
-    order.type === "SIGNBOARD" && order.widthCm != null && order.heightCm != null
-      ? order.subtotal -
-        order.extraCost -
-        Math.round((order.widthCm * order.heightCm * order.unitPrice * order.quantity) / 10_000)
-      : 0;
 
   return (
     <>
@@ -65,6 +57,17 @@ async function OrderDetail({ params }: { params: PageProps<"/orders/[id]">["para
           </svg>
         </Link>
         <h1 className="text-2xl font-extrabold">#{order.code}</h1>
+        {order.status !== "CANCELLED" && (
+          <Link
+            href={`/orders/${order.id}/edit`}
+            className="ml-auto flex h-10 items-center gap-1.5 rounded-lg border border-gray-300 bg-surface px-3 text-sm font-semibold hover:bg-gray-50"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M4 20h4L19 9l-4-4L4 16v4z" />
+            </svg>
+            Sửa đơn
+          </Link>
+        )}
       </div>
 
       <section className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-4">
@@ -163,10 +166,11 @@ async function OrderDetail({ params }: { params: PageProps<"/orders/[id]">["para
           <Row label="Quy cách" value={describeSignboard(order.options)} />
         )}
         <Row
-          label="Đơn giá lúc tạo"
+          label="Đơn giá"
           value={`${formatVnd(order.unitPrice)}${order.priceKey ? "/m²" : ""}`}
         />
-        {surcharges > 0 && <Row label="Chân bảng, giao hàng" value={`+${formatVnd(surcharges)}`} />}
+        {order.footer > 0 && <Row label="Chân bảng" value={`+${formatVnd(order.footer)}`} />}
+        {order.delivery > 0 && <Row label="Giao hàng" value={`+${formatVnd(order.delivery)}`} />}
         {order.extraCost > 0 && <Row label="Chi phí phát sinh" value={`+${formatVnd(order.extraCost)}`} />}
         <Row label="Tạm tính" value={formatVnd(order.subtotal)} />
         {order.discount > 0 && <Row label="Giảm giá" value={`−${formatVnd(order.discount)}`} />}
