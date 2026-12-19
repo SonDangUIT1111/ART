@@ -28,17 +28,17 @@ Bảng giá được seed với giá **0đ**. Chạy lại seed không ghi đè 
 
 ## Scripts
 
-| Lệnh | Việc |
-| --- | --- |
-| `pnpm dev` / `build` / `start` | Next.js |
-| `pnpm test` | Unit test (Vitest) |
-| `pnpm test:int` | Integration test với Postgres thật, cần `TEST_DATABASE_URL` (tên DB phải chứa `test`, vì test sẽ xoá sạch dữ liệu) |
-| `pnpm typecheck` | `next typegen` rồi `tsc` |
-| `pnpm lint` | ESLint |
-| `pnpm db:migrate` | Tạo và áp dụng migration ở máy |
-| `pnpm db:deploy` | Áp dụng migration lên production |
-| `pnpm db:seed` | Seed bảng giá và tài khoản |
-| `pnpm db:studio` | Xem và sửa dữ liệu |
+| Lệnh                           | Việc                                                                                                               |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| `pnpm dev` / `build` / `start` | Next.js                                                                                                            |
+| `pnpm test`                    | Unit test (Vitest)                                                                                                 |
+| `pnpm test:int`                | Integration test với Postgres thật, cần `TEST_DATABASE_URL` (tên DB phải chứa `test`, vì test sẽ xoá sạch dữ liệu) |
+| `pnpm typecheck`               | `next typegen` rồi `tsc`                                                                                           |
+| `pnpm lint`                    | ESLint                                                                                                             |
+| `pnpm db:migrate`              | Tạo và áp dụng migration ở máy                                                                                     |
+| `pnpm db:deploy`               | Áp dụng migration lên production                                                                                   |
+| `pnpm db:seed`                 | Seed bảng giá và tài khoản                                                                                         |
+| `pnpm db:studio`               | Xem và sửa dữ liệu                                                                                                 |
 
 ## Cấu trúc
 
@@ -104,3 +104,5 @@ Chưa làm, để tới lúc deploy vì cần Vercel Blob (chỉ có trên Verce
 3. Upload thẳng từ trình duyệt lên Blob (`upload()` của `@vercel/blob/client`) qua một Route Handler dùng `handleUpload()`. Không gửi file qua server action: body của server action mặc định chỉ 1 MB, còn ảnh chụp điện thoại thường 2–5 MB. Trong `onBeforeGenerateToken` phải gọi `verifySession()`, chỉ cho `image/*` và đặt `maximumSizeInBytes` (ví dụ 10 MB). Upload xong mới lưu URL vào `Order.imageUrl`, qua server action có kiểm tra URL thuộc Blob store của mình.
 4. Hiện ảnh ở trang chi tiết đơn (bấm để xem lớn), thêm hostname của Blob vào `images.remotePatterns` trong `next.config.ts` nếu dùng `next/image`.
 5. Khi thay hoặc xoá ảnh, xoá luôn file cũ trên Blob (`del()`), để không tốn dung lượng.
+
+good
