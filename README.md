@@ -10,7 +10,8 @@ Cần Node 20 trở lên, pnpm 10 và một database Postgres (Neon, hoặc Dock
 
 ```bash
 pnpm install                 # tự chạy prisma generate
-cp .env.example .env         # rồi điền DATABASE_URL, DIRECT_URL, AUTH_SECRET, SEED_ADMIN_*
+neon env pull               # ghi DATABASE_URL, DATABASE_URL_UNPOOLED vào .env (hoặc copy .env.example rồi tự điền)
+                            # rồi điền AUTH_SECRET, SEED_ADMIN_*
 pnpm db:migrate              # tạo bảng
 pnpm db:seed                 # tạo các mục bảng giá và tài khoản đăng nhập đầu tiên
 pnpm dev
@@ -81,7 +82,7 @@ src/
 ```bash
 docker exec thaisonart-db psql -U postgres -c "CREATE DATABASE thaisonart_test;"
 T=postgresql://postgres:dev@localhost:5433/thaisonart_test
-DATABASE_URL=$T DIRECT_URL=$T pnpm db:deploy
+DATABASE_URL=$T DATABASE_URL_UNPOOLED=$T pnpm db:deploy
 TEST_DATABASE_URL=$T pnpm test:int
 ```
 
@@ -89,10 +90,10 @@ Test gọi thẳng server action (tạo và sửa đơn, đổi trạng thái, t
 
 ## Deploy lên Vercel
 
-1. Tạo database trên Neon. Lấy URL **pooled** cho `DATABASE_URL` và URL **direct** cho `DIRECT_URL`.
-2. Import repo vào Vercel và thêm các biến môi trường `DATABASE_URL`, `DIRECT_URL`, `AUTH_SECRET`.
+1. Database Neon: project `billowing-frost-05168566`, đã liên kết bằng `neon init` (xem `neon.ts`). App dùng `DATABASE_URL` (pooled), migration và seed dùng `DATABASE_URL_UNPOOLED`.
+2. Import repo vào Vercel và thêm các biến môi trường `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `AUTH_SECRET` (tích hợp Neon trên Vercel tự thêm hai biến database).
 3. Đặt Build Command là `pnpm db:deploy && pnpm build` để migration chạy trước mỗi lần deploy.
-4. Chạy seed một lần từ máy, trỏ tới database production: `DIRECT_URL=... SEED_ADMIN_USERNAME=... SEED_ADMIN_PASSWORD=... pnpm db:seed`.
+4. Chạy seed một lần từ máy, trỏ tới database production: `DATABASE_URL_UNPOOLED=... SEED_ADMIN_USERNAME=... SEED_ADMIN_PASSWORD=... pnpm db:seed`.
 
 ### Việc làm khi deploy production: upload ảnh mẫu
 

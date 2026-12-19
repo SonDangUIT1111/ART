@@ -13,7 +13,7 @@ import { PRICE_KEYS } from "../src/lib/pricing";
 
 const db = new PrismaClient({
   adapter: new PrismaPg({
-    connectionString: process.env.DIRECT_URL ?? process.env.DATABASE_URL!,
+    connectionString: process.env.DATABASE_URL_UNPOOLED ?? process.env.DIRECT_URL ?? process.env.DATABASE_URL!,
   }),
 });
 
