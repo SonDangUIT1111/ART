@@ -1,6 +1,6 @@
 "use server";
 
-import { AuthError } from "next-auth";
+import { AuthError, CredentialsSignin } from "next-auth";
 import { signIn } from "@/auth";
 
 export async function login(
@@ -16,7 +16,13 @@ export async function login(
     return null;
   } catch (error) {
     // signIn throws a redirect on success; only auth failures are handled here.
-    if (error instanceof AuthError) return "Sai tên đăng nhập hoặc mật khẩu.";
+    if (error instanceof CredentialsSignin) return "Sai tên đăng nhập hoặc mật khẩu.";
+    if (error instanceof AuthError) {
+      // Database down, missing AUTH_SECRET, …: not the user's fault, so say so
+      // and keep the real cause in the server logs.
+      console.error("[login] sign-in failed:", error.type, error.cause ?? error);
+      return "Lỗi máy chủ, chưa đăng nhập được. Thử lại sau ít phút.";
+    }
     throw error;
   }
 }
