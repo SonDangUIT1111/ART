@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { ui } from "@/components/ui";
 import { STATUS_LABEL, nextStep, type OrderStatus } from "@/lib/orders";
 import { setOrderStatusAction, type StatusState } from "../actions";
 
@@ -26,7 +27,7 @@ export function StatusActions({ orderId, status }: { orderId: string; status: Or
           name="to"
           value={next}
           disabled={pending}
-          className="h-12 rounded-xl bg-ink font-bold text-white hover:bg-gray-800 disabled:opacity-60"
+          className={`${ui.btnPrimary} h-12 md:h-11`}
         >
           {NEXT_LABEL[next]}
         </button>
@@ -36,19 +37,19 @@ export function StatusActions({ orderId, status }: { orderId: string; status: Or
           name="to"
           value="IN_PROGRESS"
           disabled={pending}
-          className="h-12 rounded-xl bg-ink font-bold text-white disabled:opacity-60"
+          className={`${ui.btnPrimary} h-12 md:h-11`}
         >
           Mở lại đơn
         </button>
       )}
       {(back || canCancel) && (
-        <div className="flex gap-2">
+        <div className="grid auto-cols-fr grid-flow-col gap-2">
           {back && (
             <button
               name="to"
               value={back}
               disabled={pending}
-              className="h-11 flex-1 rounded-xl border border-gray-300 bg-surface text-sm font-semibold disabled:opacity-60"
+              className={`${ui.btnSecondary} w-full`}
             >
               Quay về {STATUS_LABEL[back]}
             </button>
@@ -61,7 +62,7 @@ export function StatusActions({ orderId, status }: { orderId: string; status: Or
               onClick={(e) => {
                 if (!confirm("Huỷ đơn này? Đơn huỷ không tính vào công nợ.")) e.preventDefault();
               }}
-              className="h-11 flex-1 rounded-xl border border-red-200 bg-surface text-sm font-semibold text-debt disabled:opacity-60"
+              className={`${ui.btnDanger} w-full`}
             >
               Huỷ đơn
             </button>

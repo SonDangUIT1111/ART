@@ -18,6 +18,15 @@ export const CATEGORY_SHORT: Record<ExpenseCategory, string> = {
   OTHER: "Khác",
 };
 
+/** Chip colours per category (background + text). */
+export const CATEGORY_CHIP: Record<ExpenseCategory, string> = {
+  MATERIAL: "bg-orange-50 text-orange-800",
+  OUTSOURCE: "bg-blue-50 text-blue-700",
+  RENT: "bg-violet-50 text-violet-700",
+  LABOR: "bg-green-50 text-green-700",
+  OTHER: "bg-zinc-100 text-zinc-700",
+};
+
 /** Older rows (or null) fall back to OTHER. */
 export function toCategory(value: string | null | undefined): ExpenseCategory {
   return EXPENSE_CATEGORIES.includes(value as ExpenseCategory)

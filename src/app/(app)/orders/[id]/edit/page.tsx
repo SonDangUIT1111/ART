@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import Link from "next/link";
+import { PageHeader } from "@/components/ui";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { cmToMetres } from "@/lib/orders";
@@ -25,7 +25,7 @@ function toSign(options: unknown): SignboardOptions {
 
 export default function EditOrderPage({ params }: PageProps<"/orders/[id]/edit">) {
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
+    <div className="flex flex-col gap-4 md:gap-6">
       <Suspense fallback={<p className="text-sm text-muted">Đang tải đơn…</p>}>
         <EditLoader params={params} />
       </Suspense>
@@ -40,25 +40,14 @@ async function EditLoader({ params }: { params: PageProps<"/orders/[id]/edit">["
   const { order, priceTable } = found;
 
   const header = (
-    <div className="flex items-center gap-1">
-      <Link
-        href={`/orders/${order.id}`}
-        aria-label="Quay lại chi tiết đơn"
-        className="-ml-2 flex size-11 items-center justify-center rounded-lg hover:bg-gray-200"
-      >
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M15 6l-6 6 6 6" />
-        </svg>
-      </Link>
-      <h1 className="text-2xl font-extrabold">Sửa đơn #{order.code}</h1>
-    </div>
+    <PageHeader back={{ href: `/orders/${order.id}`, label: order.code }} title={`Sửa đơn ${order.code}`} />
   );
 
   if (order.status === "CANCELLED") {
     return (
       <>
         {header}
-        <p className="rounded-2xl border border-line bg-surface p-4 text-sm text-gray-700">
+        <p className="rounded-xl border border-line bg-surface p-4 text-sm text-zinc-700">
           Đơn này đã huỷ. Mở lại đơn ở trang chi tiết trước khi sửa.
         </p>
       </>
@@ -83,7 +72,7 @@ async function EditLoader({ params }: { params: PageProps<"/orders/[id]/edit">["
   return (
     <>
       {header}
-      <p className="text-sm text-muted">
+      <p className="-mt-1 text-sm text-muted md:-mt-2">
         Giá giữ theo lúc tạo đơn. Chỉ phần mới thêm (ví dụ đổi chất liệu, thêm chân bảng) mới
         lấy giá hiện tại trong bảng giá.
       </p>

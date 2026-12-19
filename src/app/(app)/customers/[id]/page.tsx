@@ -2,7 +2,8 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { OrderCard } from "@/components/order-bits";
+import { OrderList } from "@/components/order-bits";
+import { Avatar, PageHeader, PlusIcon, ui } from "@/components/ui";
 import { describeSignboard, formatShortDate, formatSize } from "@/lib/orders";
 import { formatVnd } from "@/lib/money";
 import { getCustomer } from "@/server/customers";
@@ -13,7 +14,7 @@ export const metadata: Metadata = { title: "Khách hàng" };
 
 export default function CustomerPage({ params }: PageProps<"/customers/[id]">) {
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
+    <div className="flex flex-col gap-4 md:gap-6">
       <Suspense fallback={<p className="text-sm text-muted">Đang tải…</p>}>
         <CustomerDetail params={params} />
       </Suspense>
@@ -44,71 +45,72 @@ async function CustomerDetail({ params }: { params: PageProps<"/customers/[id]">
     }));
   const settled = customer.orders.filter((o) => o.status === "CANCELLED" || o.balance <= 0);
 
+  const stats = [
+    { label: "Số đơn", value: String(customer.orderCount) },
+    { label: "Tổng tiền", value: formatVnd(customer.total) },
+    { label: "Đã trả", value: formatVnd(customer.total - customer.debt), tone: "text-paid" },
+  ];
+
   return (
     <>
-      <div className="flex items-center gap-1">
-        <Link
-          href="/customers"
-          aria-label="Quay lại danh sách khách"
-          className="-ml-2 flex size-11 items-center justify-center rounded-lg hover:bg-gray-200"
-        >
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M15 6l-6 6 6 6" />
-          </svg>
-        </Link>
-        <h1 className="truncate text-2xl font-extrabold">{customer.name}</h1>
-      </div>
-
-      <section className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-4">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex flex-col gap-0.5 text-sm">
-            <a href={`tel:${customer.phone}`} className="font-semibold text-accent">
-              {customer.phone}
+      <PageHeader
+        back={{ href: "/customers", label: "Khách hàng" }}
+        title={
+          <span className="flex items-center gap-3.5">
+            <Avatar name={customer.name} size="lg" />
+            <span className="flex min-w-0 flex-col gap-0.5">
+              <span className="truncate">{customer.name}</span>
+              <span className="text-sm font-normal tracking-normal text-muted">
+                <a href={`tel:${customer.phone}`} className="font-medium text-accent">
+                  {customer.phone}
+                </a>
+                {customer.note && <span className="whitespace-pre-line"> · {customer.note}</span>}
+              </span>
+            </span>
+          </span>
+        }
+        actions={
+          <>
+            <a href={`tel:${customer.phone}`} className={`${ui.btnSecondary} md:hidden`}>
+              Gọi
             </a>
-            {customer.note && <p className="whitespace-pre-line text-muted">{customer.note}</p>}
+            <CustomerEdit customerId={customer.id} name={customer.name} note={customer.note ?? ""} />
+            <Link href={`/orders/new?phone=${encodeURIComponent(customer.phone)}`} className={ui.btnPrimary}>
+              <PlusIcon /> Tạo đơn
+            </Link>
+          </>
+        }
+      />
+
+      <section className="num grid grid-cols-2 gap-2 md:grid-cols-4 md:gap-3">
+        {stats.map((s) => (
+          <div key={s.label} className="flex flex-col gap-0.5 rounded-[14px] border border-line bg-surface p-3.5 md:rounded-xl md:p-4">
+            <span className="text-[13px] text-muted">{s.label}</span>
+            <b className={`text-lg font-bold tracking-tight ${s.tone ?? ""}`}>{s.value}</b>
           </div>
-          <CustomerEdit customerId={customer.id} name={customer.name} note={customer.note ?? ""} />
-        </div>
-        <div className="grid grid-cols-3 gap-2">
-          <div className="flex flex-col">
-            <span className="text-xs text-muted">Số đơn</span>
-            <b>{customer.orderCount}</b>
-          </div>
-          <div className="flex flex-col">
-            <span className="text-xs text-muted">Tổng tiền</span>
-            <b>{formatVnd(customer.total)}</b>
-          </div>
-          <div className="flex flex-col">
-            <span className="text-xs text-muted">Còn nợ</span>
-            <b className={customer.debt > 0 ? "text-debt" : "text-paid"}>{formatVnd(customer.debt)}</b>
-          </div>
-        </div>
-        <Link
-          href={`/orders/new?phone=${encodeURIComponent(customer.phone)}`}
-          className="flex h-11 items-center justify-center rounded-xl border border-gray-300 text-sm font-semibold hover:bg-gray-50"
+        ))}
+        <div
+          className={`flex flex-col gap-0.5 rounded-[14px] border p-3.5 md:rounded-xl md:p-4 ${
+            customer.debt > 0 ? "border-debt-line bg-debt-soft" : "border-green-200 bg-paid-soft"
+          }`}
         >
-          + Tạo đơn mới
-        </Link>
+          <span className={`text-[13px] ${customer.debt > 0 ? "text-red-900" : "text-green-900"}`}>Còn nợ</span>
+          <b className={`text-lg font-bold tracking-tight ${customer.debt > 0 ? "text-debt" : "text-paid"}`}>
+            {formatVnd(customer.debt)}
+          </b>
+        </div>
       </section>
 
       {unpaid.length > 0 && <BulkPay customerId={customer.id} orders={unpaid} />}
 
       {settled.length > 0 && (
         <section className="flex flex-col gap-3">
-          <h2 className="text-lg font-bold">Đơn đã trả đủ / đã huỷ</h2>
-          <div className="grid gap-3">
-            {settled.map((o) => (
-              <OrderCard key={o.id} order={o} />
-            ))}
-          </div>
+          <h2 className={ui.cardTitle}>Đơn đã trả đủ / đã huỷ</h2>
+          <OrderList orders={settled} showDue={false} />
         </section>
       )}
 
-      {customer.orders.length === 0 && (
-        <p className="rounded-2xl border border-dashed border-gray-300 p-8 text-center text-sm text-muted">
-          Khách này chưa có đơn nào.
-        </p>
-      )}
+      {customer.orders.length === 0 && <p className={ui.empty}>Khách này chưa có đơn nào.</p>}
     </>
   );
 }

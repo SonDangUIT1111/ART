@@ -2,7 +2,8 @@
 
 import { useActionState, useState } from "react";
 import Link from "next/link";
-import { TYPE_BADGE, TYPE_LABEL } from "@/lib/orders";
+import { TypeLabel } from "@/components/order-bits";
+import { ui } from "@/components/ui";
 import type { OrderType } from "@/lib/pricing";
 import { formatVnd } from "@/lib/money";
 import { payOrdersAction, type BulkPayState } from "../actions";
@@ -55,22 +56,25 @@ export function BulkPay({ customerId, orders }: { customerId: string; orders: Un
       }}
       className="flex flex-col gap-3"
     >
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 className="text-lg font-bold">Đơn còn nợ</h2>
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-col">
+          <h2 className={ui.cardTitle}>Đơn còn nợ</h2>
+          <span className="text-[13px] text-muted">Tick các đơn khách trả lần này</span>
+        </div>
         <button
           type="button"
           onClick={() => setSelected(allPicked ? new Set() : new Set(orders.map((o) => o.id)))}
-          className="h-10 rounded-lg px-2 text-sm font-semibold text-accent hover:bg-orange-50"
+          className={`${ui.btnSecondary} h-10 md:h-9`}
         >
           {allPicked ? "Bỏ chọn tất cả" : "Chọn tất cả"}
         </button>
       </div>
 
-      <ul className="overflow-hidden rounded-2xl border border-line bg-surface">
+      <ul className="overflow-hidden rounded-[14px] border border-line bg-surface md:rounded-xl">
         {orders.map((o) => {
           const checked = selected.has(o.id);
           return (
-            <li key={o.id} className={`flex items-stretch border-b border-line last:border-0 ${checked ? "bg-orange-50" : ""}`}>
+            <li key={o.id} className={`flex items-stretch border-b border-line-soft last:border-0 ${checked ? "bg-accent-soft" : ""}`}>
               <label className="flex min-h-18 flex-1 cursor-pointer items-center gap-3 py-3 pl-4">
                 <input
                   type="checkbox"
@@ -81,20 +85,18 @@ export function BulkPay({ customerId, orders }: { customerId: string; orders: Un
                   className="size-5 flex-none accent-accent"
                 />
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="flex items-center gap-2">
-                    <span className={`rounded-md px-1.5 py-0.5 text-[11px] font-bold uppercase ${TYPE_BADGE[o.type]}`}>
-                      {TYPE_LABEL[o.type]}
-                    </span>
-                    <span className="text-sm font-semibold">#{o.code}</span>
+                  <span className="flex items-center gap-2 text-sm">
+                    <span className="font-semibold">{o.code}</span>
+                    <TypeLabel type={o.type} className="text-[13px]" />
                   </span>
-                  <span className="truncate text-xs text-muted">
+                  <span className="truncate text-[13px] text-muted">
                     {o.createdAt} · {STATUS[o.status] ?? o.status} · {o.details}
                   </span>
                 </span>
                 <span className="flex flex-none flex-col items-end">
-                  <b className="text-sm text-debt">{formatVnd(o.balance)}</b>
+                  <b className="num text-sm font-semibold text-debt">{formatVnd(o.balance)}</b>
                   {o.balance !== o.total && (
-                    <span className="text-[11px] text-muted">/ {formatVnd(o.total)}</span>
+                    <span className="num text-xs text-muted">/ {formatVnd(o.total)}</span>
                   )}
                 </span>
               </label>
@@ -113,19 +115,19 @@ export function BulkPay({ customerId, orders }: { customerId: string; orders: Un
       </ul>
 
       {state?.ok && picked.length === 0 && (
-        <p role="status" className="rounded-xl bg-green-50 px-3 py-2 text-sm text-paid">
+        <p role="status" className="rounded-xl bg-paid-soft px-3 py-2.5 text-sm font-medium text-green-800">
           Đã ghi nhận {state.ok.count} đơn, tổng {formatVnd(state.ok.amount)}.
         </p>
       )}
 
       {picked.length > 0 && (
-        <div className="sticky bottom-16 z-10 -mx-4 flex flex-col gap-3 border-t border-line bg-surface px-4 pt-3 pb-4 shadow-[0_-6px_16px_rgba(17,24,39,0.06)] md:bottom-0 md:mx-0 md:rounded-2xl md:border">
+        <div className="num sticky bottom-[calc(76px+env(safe-area-inset-bottom))] z-10 flex flex-col gap-3 rounded-2xl bg-ink p-4 text-white shadow-lg md:bottom-4 md:rounded-xl">
           <div className="flex items-end justify-between">
             <div className="flex flex-col">
-              <span className="text-xs text-muted">Trả đủ {picked.length} đơn</span>
-              <b className="text-2xl tracking-tight">{formatVnd(sum)}</b>
+              <span className="text-[13px] text-zinc-300">Đã chọn {picked.length} đơn · trả đủ</span>
+              <b className="text-2xl font-bold tracking-tight">{formatVnd(sum)}</b>
             </div>
-            <fieldset className="grid grid-cols-2 gap-1.5">
+            <fieldset className="grid grid-cols-2 gap-1 rounded-xl bg-zinc-700 p-1">
               <legend className="sr-only">Hình thức</legend>
               {(
                 [
@@ -135,7 +137,7 @@ export function BulkPay({ customerId, orders }: { customerId: string; orders: Un
               ).map(([m, label]) => (
                 <label
                   key={m}
-                  className="flex h-10 cursor-pointer items-center justify-center rounded-lg border border-gray-300 px-2 text-[13px] has-checked:border-ink has-checked:bg-ink has-checked:font-bold has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-accent"
+                  className="flex h-9 cursor-pointer items-center justify-center rounded-[9px] px-2.5 text-[13px] font-medium text-zinc-200 has-checked:bg-surface has-checked:font-semibold has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-emerald-400"
                 >
                   <input
                     type="radio"
@@ -151,14 +153,14 @@ export function BulkPay({ customerId, orders }: { customerId: string; orders: Un
             </fieldset>
           </div>
           {state?.error && (
-            <p role="alert" className="text-sm text-debt">
+            <p role="alert" className="text-sm text-red-300">
               {state.error}
             </p>
           )}
           <button
             type="submit"
             disabled={pending}
-            className="h-12 rounded-xl bg-accent font-bold text-white hover:bg-accent-strong disabled:opacity-60"
+            className="h-12 rounded-xl bg-emerald-500 font-semibold text-emerald-950 hover:bg-emerald-400 disabled:opacity-60"
           >
             {pending ? "Đang ghi nhận…" : `Ghi nhận thanh toán ${formatVnd(sum)}`}
           </button>

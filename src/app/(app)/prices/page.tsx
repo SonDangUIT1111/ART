@@ -2,18 +2,17 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { listPriceItems } from "@/server/prices";
 import { PricesForm } from "./prices-form";
+import { PageHeader } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Bảng giá" };
 
 export default function PricesPage() {
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
-      <div>
-        <h1 className="text-2xl font-extrabold">Bảng giá</h1>
-        <p className="text-sm text-muted">
-          Giá mới chỉ áp dụng cho đơn tạo sau khi lưu. Đơn cũ giữ nguyên đơn giá lúc tạo.
-        </p>
-      </div>
+    <div className="flex flex-col gap-4 md:gap-5">
+      <PageHeader title="Bảng giá" />
+      <p className="-mt-1 text-sm text-muted md:-mt-2">
+        Giá mới chỉ áp dụng cho đơn tạo sau khi lưu. Đơn cũ giữ nguyên đơn giá lúc tạo.
+      </p>
       <Suspense fallback={<p className="text-sm text-muted">Đang tải…</p>}>
         <PricesLoader />
       </Suspense>

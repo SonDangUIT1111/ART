@@ -1,26 +1,49 @@
 @import "tailwindcss";
 
-/* Tokens from the v2 design canvas. */
+/* Tokens from the v2 design canvas ("Desktop/Mobile – giao diện mới"). */
 @theme {
-  --font-sans: var(--font-be-vietnam-pro), system-ui, sans-serif;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
 
-  --color-canvas: #f3f4f6;
+  --color-canvas: #f4f4f5;
   --color-surface: #ffffff;
-  --color-line: #e5e7eb;
-  --color-ink: #111827;
-  --color-muted: #4b5563;
+  --color-line: #e4e4e7;
+  --color-line-soft: #f0f0f2;
+  --color-ink: #18181b;
+  --color-muted: #52525b;
+  --color-subtle: #71717a;
 
-  --color-accent: #c2410c;
-  --color-accent-strong: #9a3412;
-  --color-accent-soft: #ffedd5;
+  --color-accent: #047857;
+  --color-accent-strong: #065f46;
+  --color-accent-soft: #ecfdf5;
+  --color-accent-soft-2: #d1fae5;
 
   --color-debt: #b91c1c;
-  --color-paid: #166534;
+  --color-debt-soft: #fef2f2;
+  --color-debt-line: #fecaca;
+  --color-paid: #15803d;
+  --color-paid-soft: #f0fdf4;
 
-  --color-status-progress-bg: #fef3c7;
-  --color-status-progress: #92400e;
-  --color-status-done-bg: #dbeafe;
-  --color-status-done: #1e40af;
-  --color-status-delivered-bg: #dcfce7;
-  --color-status-delivered: #166534;
+  --color-type-signboard: #ea580c;
+  --color-type-decal: #0e7490;
+  --color-type-banner: #7c3aed;
+  --color-type-other: #52525b;
+
+  --color-chart-income: #257de0;
+  --color-chart-expense: #f47230;
+}
+
+@layer base {
+  body {
+    font-feature-settings: "cv11";
+  }
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+/* Numbers line up in columns. */
+@utility num {
+  font-variant-numeric: tabular-nums;
 }

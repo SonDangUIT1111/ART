@@ -22,11 +22,12 @@ export const TYPE_LABEL: Record<OrderType, string> = {
 /** Display order for type filters and the new-order picker. */
 export const TYPE_ORDER: OrderType[] = ["SIGNBOARD", "BANNER", "DECAL", "OTHER"];
 
-export const TYPE_BADGE: Record<OrderType, string> = {
-  SIGNBOARD: "bg-accent-soft text-accent-strong",
-  BANNER: "bg-status-delivered-bg text-status-delivered",
-  DECAL: "bg-status-done-bg text-status-done",
-  OTHER: "bg-gray-200 text-gray-700",
+/** Identity colour of each order type (a small square next to the label). */
+export const TYPE_DOT: Record<OrderType, string> = {
+  SIGNBOARD: "bg-type-signboard",
+  BANNER: "bg-type-banner",
+  DECAL: "bg-type-decal",
+  OTHER: "bg-type-other",
 };
 
 export const STATUS_LABEL: Record<OrderStatus, string> = {
@@ -36,11 +37,12 @@ export const STATUS_LABEL: Record<OrderStatus, string> = {
   CANCELLED: "Đã huỷ",
 };
 
-export const STATUS_BADGE: Record<OrderStatus, string> = {
-  IN_PROGRESS: "bg-status-progress-bg text-status-progress",
-  DONE: "bg-status-done-bg text-status-done",
-  DELIVERED: "bg-status-delivered-bg text-status-delivered",
-  CANCELLED: "bg-gray-200 text-gray-700",
+/** Status pill colours: [pill, dot]. */
+export const STATUS_PILL: Record<OrderStatus, [string, string]> = {
+  IN_PROGRESS: ["bg-blue-50 text-blue-700", "bg-blue-600"],
+  DONE: ["bg-amber-50 text-amber-700", "bg-amber-600"],
+  DELIVERED: ["bg-green-50 text-green-700", "bg-green-600"],
+  CANCELLED: ["bg-zinc-100 text-zinc-600", "bg-zinc-400"],
 };
 
 /** The production steps shown in the stepper, in order. */

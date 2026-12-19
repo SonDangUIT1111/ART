@@ -4,90 +4,136 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-const ITEMS = [
-  { href: "/", label: "Tổng quan", icon: "home" },
-  { href: "/orders", label: "Đơn hàng", icon: "orders" },
-  { href: "/customers", label: "Khách", icon: "customers" },
-  { href: "/stats", label: "Thu chi", icon: "stats", also: ["/expenses"] },
-  { href: "/prices", label: "Bảng giá", icon: "prices" },
-] as const;
+type Item = {
+  href: string;
+  label: string;
+  short: string;
+  icon: IconName;
+  also?: readonly string[];
+};
 
-function Icon({ name }: { name: (typeof ITEMS)[number]["icon"] }) {
+type IconName = "home" | "orders" | "customers" | "stats" | "expenses" | "prices";
+
+const GROUPS: { label: string; items: Item[] }[] = [
+  {
+    label: "Bán hàng",
+    items: [
+      { href: "/", label: "Tổng quan", short: "Tổng quan", icon: "home" },
+      { href: "/orders", label: "Đơn hàng", short: "Đơn hàng", icon: "orders" },
+      { href: "/customers", label: "Khách hàng", short: "Khách", icon: "customers" },
+    ],
+  },
+  {
+    label: "Tài chính",
+    items: [
+      { href: "/stats", label: "Thu chi", short: "Thu chi", icon: "stats" },
+      { href: "/expenses", label: "Chi phí", short: "Chi phí", icon: "expenses" },
+    ],
+  },
+  {
+    label: "Thiết lập",
+    items: [{ href: "/prices", label: "Bảng giá", short: "Bảng giá", icon: "prices" }],
+  },
+];
+
+// The phone tab bar has room for five: Chi phí is reached from Thu chi.
+const TABS: Item[] = [
+  GROUPS[0].items[0],
+  GROUPS[0].items[1],
+  GROUPS[0].items[2],
+  { ...GROUPS[1].items[0], also: ["/expenses"] },
+  GROUPS[2].items[0],
+];
+
+function Icon({ name, size }: { name: IconName; size: number }) {
   const common = {
-    width: 22,
-    height: 22,
+    width: size,
+    height: size,
     viewBox: "0 0 24 24",
     fill: "none",
     stroke: "currentColor",
-    strokeWidth: 2,
+    strokeWidth: 1.8,
     strokeLinecap: "round" as const,
     strokeLinejoin: "round" as const,
     "aria-hidden": true,
   };
-  if (name === "home") {
-    return (
-      <svg {...common}>
-        <path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" />
-      </svg>
-    );
+  switch (name) {
+    case "home":
+      return (
+        <svg {...common}>
+          <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" />
+        </svg>
+      );
+    case "orders":
+      return (
+        <svg {...common}>
+          <rect x="5" y="4" width="14" height="17" rx="2" />
+          <path d="M9 3h6v3H9zM9 11h6M9 15h4" />
+        </svg>
+      );
+    case "customers":
+      return (
+        <svg {...common}>
+          <circle cx="9" cy="8" r="3.5" />
+          <path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c1.8.7 3 2.4 3.5 5.2" />
+        </svg>
+      );
+    case "stats":
+      return (
+        <svg {...common}>
+          <path d="M5 20V11M12 20V4M19 20v-6M3 20h18" />
+        </svg>
+      );
+    case "expenses":
+      return (
+        <svg {...common}>
+          <path d="M6 3h12v18l-3-2-3 2-3-2-3 2z" />
+          <path d="M9 8h6M9 12h6" />
+        </svg>
+      );
+    case "prices":
+      return (
+        <svg {...common}>
+          <path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z" />
+          <circle cx="7.5" cy="7.5" r="1.5" />
+        </svg>
+      );
   }
-  if (name === "orders") {
-    return (
-      <svg {...common}>
-        <rect x="5" y="3" width="14" height="18" rx="2" />
-        <path d="M9 8h6M9 12h6M9 16h4" />
-      </svg>
-    );
-  }
-  if (name === "stats") {
-    return (
-      <svg {...common}>
-        <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />
-      </svg>
-    );
-  }
-  if (name === "customers") {
-    return (
-      <svg {...common}>
-        <circle cx="9" cy="8" r="4" />
-        <path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 11a3 3 0 1 0 0-6M22 21c0-3-2-5-5-5.5" />
-      </svg>
-    );
-  }
-  return (
-    <svg {...common}>
-      <path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z" />
-      <circle cx="7.5" cy="7.5" r="1.5" />
-    </svg>
-  );
 }
 
-function isActive(pathname: string | null, item: (typeof ITEMS)[number]) {
+function isActive(pathname: string | null, item: Item) {
   if (pathname == null) return false;
   if (item.href === "/") return pathname === "/";
-  const prefixes: readonly string[] = ["also" in item ? item.also : [], item.href].flat();
+  const prefixes = [...(item.also ?? []), item.href];
   return prefixes.some((p) => pathname.startsWith(p));
 }
 
 function SideNavLinks({ pathname }: { pathname: string | null }) {
   return (
-    <nav className="flex flex-col gap-1" aria-label="Điều hướng chính">
-      {ITEMS.map((item) => {
-        const active = isActive(pathname, item);
-        return (
-          <Link
-            key={item.href}
-            href={item.href}
-            aria-current={active ? "page" : undefined}
-            className={`flex h-11 items-center gap-3 rounded-lg px-3 text-[15px] ${
-              active ? "bg-gray-800 font-semibold text-white" : "text-gray-300 hover:bg-gray-800"
-            }`}
-          >
-            <Icon name={item.icon} />
-            {item.label}
-          </Link>
-        );
-      })}
+    <nav className="flex flex-col gap-[18px]" aria-label="Menu chính">
+      {GROUPS.map((group) => (
+        <div key={group.label} className="flex flex-col gap-0.5">
+          <span className="px-2.5 pb-1.5 text-xs font-medium text-muted">{group.label}</span>
+          {group.items.map((item) => {
+            const active = isActive(pathname, item);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={active ? "page" : undefined}
+                className={`flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm ${
+                  active
+                    ? "bg-surface font-semibold text-ink shadow-[0_1px_2px_rgba(0,0,0,.06)] ring-1 ring-line [&>svg]:text-accent"
+                    : "font-medium text-zinc-600 hover:bg-zinc-200/60 hover:text-ink"
+                }`}
+              >
+                <Icon name={item.icon} size={18} />
+                {item.label}
+              </Link>
+            );
+          })}
+        </div>
+      ))}
     </nav>
   );
 }
@@ -95,25 +141,27 @@ function SideNavLinks({ pathname }: { pathname: string | null }) {
 function BottomNavLinks({ pathname }: { pathname: string | null }) {
   return (
     <nav
-      aria-label="Điều hướng chính"
-      className="fixed inset-x-0 bottom-0 z-20 grid h-16 grid-cols-5 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
+      aria-label="Menu chính"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
     >
-      {ITEMS.map((item) => {
-        const active = isActive(pathname, item);
-        return (
-          <Link
-            key={item.href}
-            href={item.href}
-            aria-current={active ? "page" : undefined}
-            className={`flex flex-col items-center justify-center gap-1 text-[11px] ${
-              active ? "font-bold text-accent" : "font-medium text-muted"
-            }`}
-          >
-            <Icon name={item.icon} />
-            {item.label}
-          </Link>
-        );
-      })}
+      <div className="grid h-[68px] grid-cols-5">
+        {TABS.map((item) => {
+          const active = isActive(pathname, item);
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              aria-current={active ? "page" : undefined}
+              className={`flex flex-col items-center justify-center gap-1 text-[11px] ${
+                active ? "font-bold text-accent" : "font-medium text-muted"
+              }`}
+            >
+              <Icon name={item.icon} size={22} />
+              {item.short}
+            </Link>
+          );
+        })}
+      </div>
     </nav>
   );
 }

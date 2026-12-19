@@ -11,7 +11,9 @@ import {
   type PricingResult,
   type SignboardOptions,
 } from "@/lib/pricing";
-import { TYPE_LABEL, TYPE_ORDER } from "@/lib/orders";
+import { TYPE_DOT, TYPE_LABEL, TYPE_ORDER } from "@/lib/orders";
+import { TypeLabel } from "@/components/order-bits";
+import { ui } from "@/components/ui";
 import { formatVnd } from "@/lib/money";
 import {
   createOrderAction,
@@ -21,7 +23,7 @@ import {
 } from "../actions";
 
 const inputCls =
-  "h-11 w-full min-w-0 rounded-lg border border-gray-300 bg-surface px-3 text-base outline-accent aria-[invalid=true]:border-debt";
+  `${ui.input} min-w-0 aria-[invalid=true]:border-debt`;
 
 function toInt(v: string): number {
   const n = Number(v.replace(/[.\s,đ]/g, ""));
@@ -45,7 +47,7 @@ function Field({
   children: React.ReactNode;
 }) {
   return (
-    <label className="flex min-w-0 flex-col gap-1.5 text-sm font-semibold text-gray-700">
+    <label className="flex min-w-0 flex-col gap-1.5 text-sm font-medium">
       {label}
       {children}
       {hint}
@@ -69,12 +71,12 @@ function Segmented<T extends string | number>({
 }) {
   return (
     <fieldset className="flex flex-col gap-1.5">
-      <legend className="mb-1.5 text-sm font-semibold text-gray-700">{label}</legend>
-      <div className={`grid gap-2`} style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
+      <legend className="mb-1.5 text-sm font-medium">{label}</legend>
+      <div className="grid gap-1 rounded-xl bg-zinc-200/70 p-1" style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
         {options.map((o) => (
           <label
             key={String(o.value)}
-            className="flex h-11 cursor-pointer items-center justify-center rounded-lg border border-gray-300 bg-surface text-[15px] font-medium has-checked:border-ink has-checked:bg-ink has-checked:font-bold has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-accent"
+            className="flex h-10 cursor-pointer items-center justify-center rounded-[9px] text-sm font-medium text-muted has-checked:bg-surface has-checked:font-semibold has-checked:text-ink has-checked:shadow-sm has-focus-visible:outline-2 has-focus-visible:outline-accent md:h-9"
           >
             <input
               type="radio"
@@ -240,19 +242,25 @@ export function OrderForm({
   }
 
   return (
-    <form action={formAction} className="flex flex-col gap-4" noValidate>
+    <form
+      action={formAction}
+      className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-6"
+      noValidate
+    >
+      <div className="flex min-w-0 flex-col gap-4">
       {edit ? (
-        <p className="text-sm text-muted">
-          Loại đơn: <b className="text-ink">{TYPE_LABEL[type]}</b> (không đổi được, vì mã đơn theo loại)
+        <p className="flex flex-wrap items-center gap-1.5 rounded-xl border border-line bg-zinc-50 px-4 py-3 text-sm text-muted">
+          Loại đơn: <TypeLabel type={type} className="font-semibold text-ink" /> · không đổi được, vì mã đơn theo loại
         </p>
       ) : (
-      <fieldset className="grid grid-cols-4 gap-1.5">
-        <legend className="sr-only">Loại đơn</legend>
+      <fieldset className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <legend className="mb-1.5 text-sm font-medium">Loại đơn</legend>
         {TYPE_ORDER.map((t) => (
           <label
             key={t}
-            className="flex h-11 cursor-pointer items-center justify-center rounded-lg border border-gray-300 bg-surface text-[13px] font-medium sm:text-sm has-checked:border-2 has-checked:border-accent has-checked:bg-orange-50 has-checked:font-bold has-checked:text-accent-strong has-focus-visible:outline-2 has-focus-visible:outline-accent"
+            className="flex h-12 cursor-pointer items-center gap-2 rounded-xl border border-line bg-surface px-3.5 text-sm font-medium has-checked:border-accent has-checked:bg-accent-soft has-checked:font-semibold has-checked:text-accent-strong has-checked:ring-1 has-checked:ring-accent has-focus-visible:outline-2 has-focus-visible:outline-accent"
           >
+            <span aria-hidden="true" className={`size-2.5 rounded-[3px] ${TYPE_DOT[t]}`} />
             <input
               type="radio"
               name="type"
@@ -267,8 +275,8 @@ export function OrderForm({
       </fieldset>
       )}
 
-      <section className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4">
-        <h2 className="font-bold">Khách hàng</h2>
+      <section className={`${ui.card} flex flex-col gap-3 p-4 md:p-5`}>
+        <h2 className={ui.cardTitle}>Khách hàng</h2>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Số điện thoại" error={fe.phone}>
             <input
@@ -299,13 +307,13 @@ export function OrderForm({
         </div>
         {looking && <p className="text-sm text-muted">Đang tìm khách…</p>}
         {!looking && customer && (
-          <div className="flex items-center gap-2.5 rounded-lg border border-green-200 bg-green-50 px-3 py-2.5">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#166534" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <div className="flex items-center gap-2.5 rounded-xl border border-emerald-200 bg-accent-soft px-3 py-2.5">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#047857" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M5 12l5 5 9-10" />
             </svg>
             <div className="flex flex-col text-sm">
               <b>Khách cũ: {customer.name}</b>
-              <span className="text-gray-700">
+              <span className="text-zinc-700">
                 {customer.debt > 0 ? `Đang nợ ${formatVnd(customer.debt)}` : "Không còn nợ"}
               </span>
             </div>
@@ -320,8 +328,8 @@ export function OrderForm({
         )}
       </section>
 
-      <section className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-4">
-        <h2 className="font-bold">{sized ? "Kích thước" : "Hàng hoá"}</h2>
+      <section className={`${ui.card} flex flex-col gap-4 p-4 md:p-5`}>
+        <h2 className={ui.cardTitle}>{sized ? "Quy cách" : "Hàng hoá"}</h2>
         {sized ? (
           <div className="grid grid-cols-3 gap-2">
             <Field label="Rộng (m)" error={fe.width}>
@@ -388,7 +396,7 @@ export function OrderForm({
                   ["hasDelivery", "Giao hàng", "sign_delivery"],
                 ] as const
               ).map(([key, label, priceKey]) => (
-                <label key={key} className="flex min-h-12 items-center justify-between border-b border-gray-100 text-[15px] last:border-0">
+                <label key={key} className="flex min-h-12 items-center justify-between border-b border-line-soft text-[15px] last:border-0 md:text-sm">
                   {label}
                   <span className="flex items-center gap-3 text-sm text-muted">
                     +{formatVnd(priceTable[priceKey] ?? 0)}
@@ -415,7 +423,7 @@ export function OrderForm({
             {unitMissing && (
               <>
                 {" "}· Chưa nhập giá,{" "}
-                <Link href="/prices" className="font-semibold text-accent underline">
+                <Link href="/prices" className={`${ui.link} underline`}>
                   mở bảng giá
                 </Link>
               </>
@@ -424,7 +432,8 @@ export function OrderForm({
         )}
       </section>
 
-      <section className="grid gap-3 rounded-2xl border border-line bg-surface p-4 sm:grid-cols-2">
+      <section className={`${ui.card} grid gap-3 p-4 sm:grid-cols-2 md:p-5`}>
+        <h2 className={`${ui.cardTitle} sm:col-span-2`}>Tiền và hẹn giao</h2>
         <Field label="Chi phí phát sinh" error={fe.extraCost}>
           <MoneyInput name="extraCost" value={extraCost} onChange={setExtraCost} invalid={!!fe.extraCost} />
         </Field>
@@ -447,16 +456,22 @@ export function OrderForm({
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="Màu nền, chữ, vị trí logo…"
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-base font-normal outline-accent"
+              className="w-full rounded-xl border border-zinc-300 bg-surface px-3.5 py-2.5 text-base font-normal outline-accent placeholder:text-zinc-400 md:rounded-[10px] md:text-sm"
             />
           </Field>
         </div>
       </section>
 
-      <div className="sticky bottom-16 z-10 -mx-4 flex flex-col gap-3 border-t border-line bg-surface px-4 pt-3 pb-4 shadow-[0_-6px_16px_rgba(17,24,39,0.06)] md:bottom-0 md:mx-0 md:rounded-2xl md:border">
+      </div>
+
+      <aside
+        aria-label="Tóm tắt đơn"
+        className="num sticky bottom-[calc(68px+env(safe-area-inset-bottom))] z-10 -mx-4 flex flex-col gap-3 border-t border-line bg-surface px-4 pt-3 pb-4 shadow-[0_-6px_16px_rgba(24,24,27,0.06)] md:bottom-0 md:mx-0 md:rounded-xl md:border lg:top-4 lg:bottom-auto lg:p-5 lg:shadow-none"
+      >
+        <h2 className={`${ui.cardTitle} hidden lg:block`}>Tóm tắt</h2>
         {preview.result ? (
           <>
-            <div className="flex flex-col gap-1 text-[13px] text-gray-700">
+            <div className="flex flex-col gap-1 text-[13px] text-zinc-700 lg:gap-2 lg:text-sm">
               <div className="flex justify-between gap-3">
                 <span>
                   {preview.result.areaM2 != null
@@ -478,10 +493,10 @@ export function OrderForm({
                 </div>
               )}
             </div>
-            <div className="flex items-end justify-between border-t border-dashed border-gray-300 pt-2.5">
+            <div className="flex items-end justify-between border-t border-dashed border-zinc-300 pt-2.5">
               <div className="flex flex-col">
                 <span className="text-xs text-muted">Thành tiền</span>
-                <b className="text-2xl tracking-tight">{formatVnd(preview.result.total)}</b>
+                <b className="text-2xl font-bold tracking-tight">{formatVnd(preview.result.total)}</b>
               </div>
               {depositValue > 0 && remain != null && (
                 <div className="flex flex-col items-end">
@@ -515,7 +530,7 @@ export function OrderForm({
         <button
           type="submit"
           disabled={submitting}
-          className="h-12 rounded-xl bg-accent text-base font-bold text-white hover:bg-accent-strong disabled:opacity-60"
+          className={`${ui.btnPrimary} h-12 text-base md:h-11`}
         >
           {edit
             ? submitting
@@ -525,7 +540,7 @@ export function OrderForm({
               ? "Đang tạo đơn…"
               : "Tạo đơn"}
         </button>
-      </div>
+      </aside>
     </form>
   );
 }

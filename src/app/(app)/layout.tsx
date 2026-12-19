@@ -1,10 +1,13 @@
+import { Suspense } from "react";
 import { signOut } from "@/auth";
 import { BottomNav, SideNav } from "@/components/nav";
+import { Avatar } from "@/components/ui";
+import { verifySession } from "@/server/session";
 
-// No auth check here on purpose: layouts do not protect pages.
+// No auth gate here on purpose: layouts do not protect pages.
 // Every data function in src/server calls verifySession() instead.
 
-function SignOutButton({ className }: { className: string }) {
+function SignOutButton({ className, children }: { className: string; children: React.ReactNode }) {
   return (
     <form
       action={async () => {
@@ -12,42 +15,73 @@ function SignOutButton({ className }: { className: string }) {
         await signOut({ redirectTo: "/login" });
       }}
     >
-      <button className={className}>Đăng xuất</button>
+      <button aria-label="Đăng xuất" title="Đăng xuất" className={className}>
+        {children}
+      </button>
     </form>
+  );
+}
+
+function SignOutIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l5-5-5-5M15 12H3" />
+    </svg>
   );
 }
 
 function Logo() {
   return (
-    <div className="flex items-center gap-2">
-      <div className="flex size-8 items-center justify-center rounded-lg bg-accent text-xs font-extrabold text-white">
+    <div className="flex items-center gap-2.5">
+      <div className="flex size-[34px] items-center justify-center rounded-[9px] bg-accent text-[13px] font-bold tracking-tight text-white">
         TS
       </div>
-      <span className="font-bold">ThaiSonArt</span>
+      <div className="flex flex-col leading-tight">
+        <b className="text-[15px] font-bold tracking-tight">ThaiSonArt</b>
+        <span className="text-xs text-muted">Tiệm bảng hiệu</span>
+      </div>
     </div>
+  );
+}
+
+async function UserBox() {
+  const user = await verifySession();
+  const name = user.name ?? "Tài khoản";
+  return (
+    <>
+      <Avatar name={name} />
+      <b className="min-w-0 flex-1 truncate text-[13px] font-semibold">{name}</b>
+    </>
   );
 }
 
 export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <div className="flex min-h-dvh">
-      <aside className="sticky top-0 hidden h-dvh w-60 flex-none flex-col justify-between bg-ink p-4 text-white md:flex">
-        <div className="flex flex-col gap-6">
-          <div className="px-2 pt-2">
-            <Logo />
-          </div>
-          <SideNav />
+      <aside className="sticky top-0 hidden h-dvh w-60 flex-none flex-col gap-[22px] px-3 py-[18px] md:flex">
+        <div className="px-1.5">
+          <Logo />
         </div>
-        <SignOutButton className="h-11 w-full rounded-lg px-3 text-left text-sm text-gray-300 hover:bg-gray-800" />
+        <SideNav />
+        <div className="mt-auto flex items-center gap-2.5 border-t border-line px-1 pt-3">
+          <Suspense fallback={<span className="flex-1" />}>
+            <UserBox />
+          </Suspense>
+          <SignOutButton className="flex size-10 items-center justify-center rounded-lg text-muted hover:bg-zinc-200/60 hover:text-ink">
+            <SignOutIcon />
+          </SignOutButton>
+        </div>
       </aside>
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 items-center justify-between border-b border-line bg-surface px-4 md:hidden">
+      <div className="flex min-w-0 flex-1 flex-col md:py-2 md:pr-2">
+        <header className="flex h-14 items-center justify-between px-4 md:hidden">
           <Logo />
-          <SignOutButton className="h-10 rounded-lg px-3 text-sm font-semibold text-muted hover:bg-canvas" />
+          <SignOutButton className="flex size-10 items-center justify-center rounded-xl border border-line bg-surface text-muted">
+            <SignOutIcon />
+          </SignOutButton>
         </header>
-        <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-5 pb-28 md:px-8 md:pt-8 md:pb-12">
-          {children}
+        <main className="flex-1 px-4 pt-1 pb-32 md:rounded-[14px] md:border md:border-line md:bg-surface md:px-8 md:pt-6 md:pb-10">
+          <div className="mx-auto w-full max-w-6xl">{children}</div>
         </main>
       </div>
 

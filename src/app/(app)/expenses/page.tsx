@@ -1,5 +1,4 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import type { Metadata } from "next";
 import { MonthNav, resolveMonth } from "@/components/month-nav";
 import { currentMonth } from "@/server/clock";
@@ -8,12 +7,13 @@ import { formatVnd } from "@/lib/money";
 import { compareMonths, formatMonthParam, parseMonth } from "@/lib/month";
 import { listExpenses } from "@/server/expenses";
 import { ExpenseList } from "./expense-list";
+import { PageHeader } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Chi phí" };
 
 export default function ExpensesPage({ searchParams }: PageProps<"/expenses">) {
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
+    <div className="flex flex-col gap-4 md:gap-5">
       <Suspense fallback={<p className="text-sm text-muted">Đang tải…</p>}>
         <ExpensesContent searchParams={searchParams} />
       </Suspense>
@@ -31,24 +31,15 @@ async function ExpensesContent({ searchParams }: { searchParams: PageProps<"/exp
 
   return (
     <>
-      <div className="flex items-center gap-1">
-        <Link
-          href={`/stats?m=${formatMonthParam(month)}`}
-          aria-label="Quay lại Thu chi"
-          className="-ml-2 flex size-11 items-center justify-center rounded-lg hover:bg-gray-200"
-        >
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M15 6l-6 6 6 6" />
-          </svg>
-        </Link>
-        <h1 className="text-2xl font-extrabold">Chi phí</h1>
-      </div>
+      <PageHeader
+        back={{ href: `/stats?m=${formatMonthParam(month)}`, label: "Thu chi" }}
+        title="Chi phí"
+        actions={<MonthNav month={month} current={current} path="/expenses" />}
+      />
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <MonthNav month={month} current={current} path="/expenses" />
-        <span className="text-sm text-muted">
-          Tổng chi <b className="text-ink">{formatVnd(total)}</b>
-        </span>
+      <div className="num flex items-baseline justify-between gap-3 rounded-[14px] border border-line bg-surface px-4 py-3.5 md:max-w-md md:rounded-xl">
+        <span className="text-sm text-muted">Tổng chi · {expenses.length} khoản</span>
+        <b className="text-xl font-bold tracking-tight">{formatVnd(total)}</b>
       </div>
 
       <ExpenseList

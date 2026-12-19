@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { ui } from "@/components/ui";
 import { updateCustomerAction, type CustomerState } from "../actions";
 
 export function CustomerEdit({
@@ -33,7 +34,7 @@ export function CustomerEdit({
           setNote(initialNote);
           setOpen(true);
         }}
-        className="h-10 flex-none rounded-lg border border-gray-300 px-3 text-sm font-semibold hover:bg-gray-50"
+        className={`${ui.btnSecondary} flex-none`}
       >
         Sửa
       </button>
@@ -47,20 +48,20 @@ export function CustomerEdit({
       aria-labelledby="edit-customer-title"
       className="fixed inset-0 z-30 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4"
     >
-      <form action={action} className="flex w-full max-w-md flex-col gap-4 rounded-t-2xl bg-surface p-5 sm:rounded-2xl">
-        <h2 id="edit-customer-title" className="text-lg font-bold">
+      <form action={action} className="flex w-full max-w-md flex-col gap-4 rounded-t-2xl bg-surface p-5 pb-[calc(20px+env(safe-area-inset-bottom))] sm:rounded-xl sm:pb-5">
+        <h2 id="edit-customer-title" className="text-lg font-semibold">
           Sửa thông tin khách
         </h2>
-        <label className="flex flex-col gap-1.5 text-sm font-semibold text-gray-700">
+        <label className={ui.label}>
           Tên khách
           <input
             name="name"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="h-11 rounded-lg border border-gray-300 px-3 text-base font-normal outline-accent"
+            className={ui.input}
           />
         </label>
-        <label className="flex flex-col gap-1.5 text-sm font-semibold text-gray-700">
+        <label className={ui.label}>
           Ghi chú
           <textarea
             name="note"
@@ -68,7 +69,7 @@ export function CustomerEdit({
             value={note}
             onChange={(e) => setNote(e.target.value)}
             placeholder="Địa chỉ, người liên hệ…"
-            className="rounded-lg border border-gray-300 px-3 py-2 text-base font-normal outline-accent"
+            className="rounded-xl border border-zinc-300 px-3.5 py-2.5 text-base outline-accent placeholder:text-zinc-400 md:rounded-[10px] md:text-sm"
           />
         </label>
         <p className="text-xs text-muted">Số điện thoại dùng để nhận ra khách nên không sửa ở đây.</p>
@@ -81,14 +82,14 @@ export function CustomerEdit({
           <button
             type="button"
             onClick={() => setOpen(false)}
-            className="h-11 flex-1 rounded-xl border border-gray-300 text-sm font-semibold"
+            className={`${ui.btnSecondary} flex-1`}
           >
             Huỷ
           </button>
           <button
             type="submit"
             disabled={pending}
-            className="h-11 flex-[2] rounded-xl bg-accent font-bold text-white disabled:opacity-60"
+            className={`${ui.btnPrimary} flex-[2]`}
           >
             {pending ? "Đang lưu…" : "Lưu"}
           </button>

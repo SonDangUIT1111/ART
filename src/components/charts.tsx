@@ -33,8 +33,8 @@ export function IncomeExpenseChart({ data }: { data: SeriesPoint[] }) {
   return (
     <figure className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <figcaption className="font-bold">Thu và chi {data.length} tháng</figcaption>
-        <div className="flex gap-4 text-[13px] text-gray-700">
+        <figcaption className="text-base font-semibold">Thu chi {data.length} tháng gần nhất</figcaption>
+        <div className="flex gap-4 text-[13px] text-zinc-700">
           <span className="flex items-center gap-1.5">
             <span className="size-2.5 rounded-sm" style={{ background: INCOME }} />
             Thu
@@ -58,7 +58,7 @@ export function IncomeExpenseChart({ data }: { data: SeriesPoint[] }) {
           {ticks.map((t) => (
             <div
               key={t}
-              className="absolute inset-x-0 border-t border-gray-200"
+              className="absolute inset-x-0 border-t border-dashed border-zinc-200 first:border-solid first:border-zinc-300"
               style={{ bottom: `${(t / max) * 100}%` }}
               aria-hidden="true"
             />
@@ -73,7 +73,7 @@ export function IncomeExpenseChart({ data }: { data: SeriesPoint[] }) {
                 onFocus={() => setHover(i)}
                 onBlur={() => setHover(null)}
                 aria-label={`${d.fullLabel}: thu ${formatVnd(d.income)}, chi ${formatVnd(d.expense)}`}
-                className={`flex h-full items-end justify-center gap-0.5 rounded-md outline-accent ${hover === i ? "bg-gray-100" : ""}`}
+                className={`flex h-full items-end justify-center gap-[3px] rounded-t-lg outline-accent ${hover === i ? "bg-zinc-100" : ""}`}
               >
                 {(
                   [
@@ -83,7 +83,7 @@ export function IncomeExpenseChart({ data }: { data: SeriesPoint[] }) {
                 ).map(([v, color]) => (
                   <span
                     key={color}
-                    className="w-full max-w-6 rounded-t"
+                    className="w-full max-w-5 rounded-t-[4px]"
                     style={{ height: `${(v / max) * 100}%`, background: color, minHeight: v > 0 ? 2 : 0 }}
                   />
                 ))}
@@ -93,7 +93,7 @@ export function IncomeExpenseChart({ data }: { data: SeriesPoint[] }) {
           {active && hover != null && (
             <div
               role="status"
-              className="pointer-events-none absolute -top-2 z-10 w-44 -translate-x-1/2 -translate-y-full rounded-lg border border-line bg-surface p-2.5 text-xs shadow-lg"
+              className="num pointer-events-none absolute -top-2 z-10 w-44 -translate-x-1/2 -translate-y-full rounded-xl border border-line bg-surface p-3 text-xs shadow-lg"
               style={{ left: `${((hover + 0.5) / data.length) * 100}%` }}
             >
               <b className="mb-1 block text-[13px]">{active.fullLabel}</b>
@@ -121,16 +121,16 @@ export function IncomeExpenseChart({ data }: { data: SeriesPoint[] }) {
       </div>
       <div className="ml-8 grid text-center text-xs text-muted" style={{ gridTemplateColumns: `repeat(${data.length}, minmax(0, 1fr))` }}>
         {data.map((d, i) => (
-          <span key={d.fullLabel} className={i === data.length - 1 ? "font-bold text-ink" : ""}>
+          <span key={d.fullLabel} className={i === data.length - 1 ? "font-semibold text-ink" : ""}>
             {d.label}
           </span>
         ))}
       </div>
 
       <details className="text-sm">
-        <summary className="cursor-pointer text-muted">Xem bảng số liệu</summary>
+        <summary className="inline-flex h-9 cursor-pointer items-center rounded-lg border border-line px-3 text-[13px] font-semibold text-ink hover:bg-zinc-50">Xem dạng bảng</summary>
         <div className="mt-2 overflow-x-auto">
-          <table className="w-full min-w-80 text-left">
+          <table className="num w-full min-w-80 text-left">
             <thead>
               <tr className="text-xs text-muted">
                 <th scope="col" className="py-1.5 font-semibold">Tháng</th>
@@ -141,7 +141,7 @@ export function IncomeExpenseChart({ data }: { data: SeriesPoint[] }) {
             </thead>
             <tbody>
               {data.map((d) => (
-                <tr key={d.fullLabel} className="border-t border-line">
+                <tr key={d.fullLabel} className="border-t border-line-soft">
                   <th scope="row" className="py-1.5 font-normal">{d.fullLabel}</th>
                   <td className="py-1.5 text-right tabular-nums">{formatVnd(d.income)}</td>
                   <td className="py-1.5 text-right tabular-nums">{formatVnd(d.expense)}</td>
@@ -177,7 +177,7 @@ export function BarList({
 
   return (
     <figure className="flex flex-col gap-3">
-      <figcaption className="font-bold">{title}</figcaption>
+      <figcaption className="text-base font-semibold">{title}</figcaption>
       {sorted.length === 0 ? (
         <p className="text-sm text-muted">{empty}</p>
       ) : (
@@ -189,12 +189,12 @@ export function BarList({
                   {r.label}
                   {r.sub && <span className="text-muted"> · {r.sub}</span>}
                 </span>
-                <span className="flex-none font-semibold tabular-nums">
+                <span className="num flex-none font-semibold">
                   {formatVnd(r.value)}
                   <span className="ml-1.5 font-normal text-muted">{Math.round((r.value / total) * 100)}%</span>
                 </span>
               </div>
-              <div className="h-2 rounded-full bg-gray-100" aria-hidden="true">
+              <div className="h-2 rounded-full bg-zinc-100" aria-hidden="true">
                 <div className="h-full rounded-full" style={{ width: `${(r.value / max) * 100}%`, background: color }} />
               </div>
             </li>

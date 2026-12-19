@@ -14,16 +14,16 @@ export function MonthNav({ month, current, path }: { month: Month; current: Mont
   const hasNext = compareMonths(next, current) <= 0;
   const href = (m: Month) => `${path}?m=${formatMonthParam(m)}`;
   const btn =
-    "flex size-11 items-center justify-center rounded-lg border border-line bg-surface hover:bg-gray-50";
+    "flex size-11 items-center justify-center rounded-[10px] text-ink hover:bg-zinc-100 md:size-9";
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center justify-between gap-1 rounded-[14px] border border-line bg-surface p-1 md:rounded-xl">
       <Link href={href(prev)} aria-label={`Xem ${monthLabel(prev)}`} className={btn}>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M15 6l-6 6 6 6" />
         </svg>
       </Link>
-      <span className="min-w-32 text-center font-bold">{monthLabel(month)}</span>
+      <span className="min-w-32 text-center text-[15px] font-semibold md:text-sm">{monthLabel(month)}</span>
       {hasNext ? (
         <Link href={href(next)} aria-label={`Xem ${monthLabel(next)}`} className={btn}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -31,7 +31,7 @@ export function MonthNav({ month, current, path }: { month: Month; current: Mont
           </svg>
         </Link>
       ) : (
-        <span className={`${btn} opacity-40`} aria-hidden="true">
+        <span className={`${btn} text-zinc-300 hover:bg-transparent`} aria-hidden="true">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M9 6l6 6-6 6" />
           </svg>

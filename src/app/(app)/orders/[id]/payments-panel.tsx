@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState, useTransition } from "react";
+import { ui } from "@/components/ui";
 import { formatVnd } from "@/lib/money";
 import {
   deletePaymentAction,
@@ -49,11 +50,11 @@ export function PaymentsPanel({
   return (
     <div className="flex flex-col gap-3">
       {payments.length > 0 ? (
-        <ul className="border-t border-gray-100">
+        <ul className="border-t border-line-soft">
           {payments.map((p) => (
-            <li key={p.id} className="flex min-h-14 items-center gap-3 border-b border-gray-100 py-2 last:border-0">
+            <li key={p.id} className="flex min-h-14 items-center gap-3 border-b border-line-soft py-2 last:border-0">
               <div className="flex min-w-0 flex-1 flex-col">
-                <span className="text-sm font-semibold">
+                <span className="text-sm font-medium">
                   {KIND[p.kind]}
                   {p.batchId && <span className="font-normal text-muted"> · trả gộp</span>}
                 </span>
@@ -62,7 +63,7 @@ export function PaymentsPanel({
                   {p.note ? ` · ${p.note}` : ""}
                 </span>
               </div>
-              <b className="text-sm">{formatVnd(p.amount)}</b>
+              <b className="num text-sm font-semibold">{formatVnd(p.amount)}</b>
               <button
                 type="button"
                 disabled={deleting}
@@ -100,7 +101,7 @@ export function PaymentsPanel({
           <button
             type="button"
             onClick={() => setOpen(true)}
-            className="flex h-12 items-center justify-center gap-2 rounded-xl bg-accent font-bold text-white hover:bg-accent-strong"
+            className={`${ui.btnPrimary} h-12 md:h-11`}
           >
             <span aria-hidden="true" className="text-lg leading-none">+</span>
             Ghi nhận thanh toán
@@ -129,8 +130,8 @@ function PaymentForm({
   const [note, setNote] = useState("");
 
   return (
-    <form action={action} className="flex flex-col gap-3 rounded-xl border border-line bg-canvas p-3">
-      <label className="flex flex-col gap-1.5 text-sm font-semibold text-gray-700">
+    <form action={action} className="flex flex-col gap-3 rounded-xl border border-line bg-zinc-50 p-3">
+      <label className={ui.label}>
         Số tiền
         <div className="relative">
           <input
@@ -139,25 +140,25 @@ function PaymentForm({
             autoFocus
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
-            className="h-11 w-full rounded-lg border border-gray-300 bg-surface px-3 pr-8 text-right text-base font-normal outline-accent"
+            className={`${ui.input} num pr-8 text-right`}
           />
           <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm font-normal text-muted">
             đ
           </span>
         </div>
         <span className="flex gap-2 text-xs font-normal">
-          <button type="button" onClick={() => setAmount(vnd.format(balance))} className="rounded-md bg-surface px-2 py-1 text-accent ring-1 ring-line">
+          <button type="button" onClick={() => setAmount(vnd.format(balance))} className="rounded-lg bg-surface px-2.5 py-1.5 font-semibold text-accent ring-1 ring-line hover:bg-accent-soft">
             Trả đủ {formatVnd(balance)}
           </button>
         </span>
       </label>
 
-      <fieldset className="grid grid-cols-2 gap-2">
-        <legend className="mb-1.5 text-sm font-semibold text-gray-700">Hình thức</legend>
+      <fieldset className="grid grid-cols-2 gap-1 rounded-xl bg-zinc-200/70 p-1">
+        <legend className="mb-1.5 text-sm font-medium">Hình thức</legend>
         {(["CASH", "TRANSFER"] as const).map((m) => (
           <label
             key={m}
-            className="flex h-11 cursor-pointer items-center justify-center rounded-lg border border-gray-300 bg-surface text-[15px] has-checked:border-ink has-checked:bg-ink has-checked:font-bold has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-accent"
+            className="flex h-10 cursor-pointer items-center justify-center rounded-[9px] text-sm font-medium text-muted has-checked:bg-surface has-checked:font-semibold has-checked:text-ink has-checked:shadow-sm has-focus-visible:outline-2 has-focus-visible:outline-accent"
           >
             <input
               type="radio"
@@ -172,13 +173,13 @@ function PaymentForm({
         ))}
       </fieldset>
 
-      <label className="flex flex-col gap-1.5 text-sm font-semibold text-gray-700">
+      <label className={ui.label}>
         Ghi chú (không bắt buộc)
         <input
           name="note"
           value={note}
           onChange={(e) => setNote(e.target.value)}
-          className="h-11 rounded-lg border border-gray-300 bg-surface px-3 text-base font-normal outline-accent"
+          className={ui.input}
         />
       </label>
 
@@ -192,14 +193,14 @@ function PaymentForm({
         <button
           type="button"
           onClick={onDone}
-          className="h-11 flex-1 rounded-xl border border-gray-300 bg-surface text-sm font-semibold"
+          className={`${ui.btnSecondary} flex-1`}
         >
           Huỷ
         </button>
         <button
           type="submit"
           disabled={pending}
-          className="h-11 flex-[2] rounded-xl bg-accent font-bold text-white hover:bg-accent-strong disabled:opacity-60"
+          className={`${ui.btnPrimary} flex-[2]`}
         >
           {pending ? "Đang lưu…" : "Lưu thanh toán"}
         </button>
