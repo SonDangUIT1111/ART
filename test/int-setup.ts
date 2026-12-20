@@ -30,4 +30,11 @@ vi.mock("next/navigation", async () => {
   };
 });
 
-vi.mock("next/cache", () => ({ revalidatePath: () => {}, refresh: () => {} }));
+vi.mock("next/cache", () => ({
+  revalidatePath: () => {},
+  refresh: () => {},
+  updateTag: () => {},
+  cacheTag: () => {},
+  cacheLife: () => {},
+  io: async () => {},
+}));

@@ -1,6 +1,7 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { updateTag } from "next/cache";
+import { SHOP_TAG } from "@/server/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { PricingError } from "@/lib/pricing";
@@ -36,7 +37,7 @@ export async function createOrderAction(
     throw error;
   }
 
-  revalidatePath("/", "layout");
+  updateTag(SHOP_TAG);
   redirect(`/orders/${orderId}`);
 }
 
@@ -59,7 +60,7 @@ export async function updateOrderAction(
     throw error;
   }
 
-  revalidatePath("/", "layout");
+  updateTag(SHOP_TAG);
   redirect(`/orders/${orderId}`);
 }
 
@@ -84,7 +85,7 @@ export async function setOrderStatusAction(
     if (error instanceof Error) return { error: error.message };
     throw error;
   }
-  revalidatePath("/", "layout");
+  updateTag(SHOP_TAG);
   return null;
 }
 
@@ -108,7 +109,7 @@ export async function recordPaymentAction(
     if (error instanceof PaymentError) return { error: error.message };
     throw error;
   }
-  revalidatePath("/", "layout");
+  updateTag(SHOP_TAG);
   return { ok: true };
 }
 
@@ -119,6 +120,6 @@ export async function deletePaymentAction(paymentId: string): Promise<PaymentSta
     if (error instanceof PaymentError) return { error: error.message };
     throw error;
   }
-  revalidatePath("/", "layout");
+  updateTag(SHOP_TAG);
   return { ok: true };
 }

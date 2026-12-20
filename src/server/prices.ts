@@ -1,9 +1,16 @@
 import "server-only";
 import { db } from "@/lib/db";
 import { verifySession } from "./session";
+import { shopCache } from "./cache";
 
 export async function listPriceItems() {
   await verifySession();
+  return readPriceItems();
+}
+
+async function readPriceItems() {
+  "use cache: remote";
+  shopCache();
   return db.priceItem.findMany({ orderBy: { sortOrder: "asc" } });
 }
 

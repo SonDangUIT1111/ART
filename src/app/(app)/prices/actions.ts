@@ -1,6 +1,7 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { updateTag } from "next/cache";
+import { SHOP_TAG } from "@/server/cache";
 import { listPriceItems, updatePrices } from "@/server/prices";
 
 export type SavePricesState = { ok?: boolean; error?: string } | null;
@@ -23,6 +24,6 @@ export async function savePricesAction(
   }
 
   await updatePrices(prices);
-  revalidatePath("/", "layout");
+  updateTag(SHOP_TAG);
   return { ok: true };
 }

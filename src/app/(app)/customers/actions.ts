@@ -1,6 +1,7 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { updateTag } from "next/cache";
+import { SHOP_TAG } from "@/server/cache";
 import { z } from "zod";
 import { updateCustomer } from "@/server/customers";
 import { PaymentError, payOrdersInFull } from "@/server/payments";
@@ -24,7 +25,7 @@ export async function payOrdersAction(
       method: method.data,
       note: typeof note === "string" && note.trim() ? note.trim() : undefined,
     });
-    revalidatePath("/", "layout");
+    updateTag(SHOP_TAG);
     return { ok: result };
   } catch (error) {
     if (error instanceof PaymentError) return { error: error.message };
@@ -50,6 +51,6 @@ export async function updateCustomerAction(
   });
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   await updateCustomer(customerId, parsed.data);
-  revalidatePath("/", "layout");
+  updateTag(SHOP_TAG);
   return { ok: true };
 }

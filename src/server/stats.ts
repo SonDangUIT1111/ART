@@ -3,8 +3,9 @@ import { db } from "@/lib/db";
 import { toCategory, type ExpenseCategory } from "@/lib/expenses";
 import { formatMonthParam, monthRange, shiftMonth, type Month } from "@/lib/month";
 import type { OrderType } from "@/lib/pricing";
-import { getDebtSummary } from "./customers";
+import { readDebtSummary } from "./customers";
 import { verifySession } from "./session";
+import { shopCache } from "./cache";
 
 /**
  * Cash-basis stats for one Vietnam-time month:
@@ -13,6 +14,12 @@ import { verifySession } from "./session";
  */
 export async function getMonthStats(month: Month, seriesLength = 6) {
   await verifySession();
+  return readMonthStats(month, seriesLength);
+}
+
+async function readMonthStats(month: Month, seriesLength = 6) {
+  "use cache: remote";
+  shopCache();
   const { start, end } = monthRange(month);
   const seriesStart = monthRange(shiftMonth(month, -(seriesLength - 1))).start;
 
@@ -51,7 +58,7 @@ export async function getMonthStats(month: Month, seriesLength = 6) {
                SUM(amount)::bigint AS amount
         FROM "Expense" WHERE "spentAt" >= ${seriesStart} AND "spentAt" < ${end}
         GROUP BY m`,
-      getDebtSummary(),
+      readDebtSummary(),
     ]);
 
   const incomeTotal = income._sum.amount ?? 0;

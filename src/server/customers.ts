@@ -4,6 +4,7 @@ import { normalizePhone } from "@/lib/orders";
 import { orderBalance } from "@/lib/pricing";
 import type { Prisma } from "@/generated/prisma/client";
 import { verifySession } from "./session";
+import { shopCache } from "./cache";
 
 type WithOrders = Prisma.CustomerGetPayload<{
   include: { orders: { select: { total: true; status: true; payments: { select: { amount: true } } } } };
@@ -29,6 +30,12 @@ const ordersForTotals = {
 /** Customers with totals, biggest debt first. */
 export async function listCustomers(filters: { q?: string; debtOnly?: boolean }) {
   await verifySession();
+  return readCustomers(filters);
+}
+
+async function readCustomers(filters: { q?: string; debtOnly?: boolean }) {
+  "use cache: remote";
+  shopCache();
 
   const q = filters.q?.trim();
   const where: Prisma.CustomerWhereInput = {};
@@ -54,6 +61,12 @@ export async function listCustomers(filters: { q?: string; debtOnly?: boolean })
 
 export async function getCustomer(id: string) {
   await verifySession();
+  return readCustomer(id);
+}
+
+async function readCustomer(id: string) {
+  "use cache: remote";
+  shopCache();
   const customer = await db.customer.findUnique({
     where: { id },
     include: {
@@ -84,6 +97,13 @@ export async function updateCustomer(id: string, input: { name: string; note?: s
 /** Total owed across all customers, and how many customers owe something. */
 export async function getDebtSummary() {
   await verifySession();
+  return readDebtSummary();
+}
+
+/** Cached read without the session check; for other cached reads. */
+export async function readDebtSummary() {
+  "use cache: remote";
+  shopCache();
   const [row] = await db.$queryRaw<{ debt: bigint | null; debtors: bigint }[]>`
     SELECT COALESCE(SUM(owed), 0)::bigint AS debt, COUNT(*) AS debtors
     FROM (

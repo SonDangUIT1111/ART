@@ -15,6 +15,7 @@ import type { CreateOrderData } from "@/lib/validation/order";
 import { toPricingInput } from "@/lib/validation/order-form";
 import type { Prisma } from "@/generated/prisma/client";
 import { verifySession } from "./session";
+import { shopCache } from "./cache";
 import { deleteOrderImages } from "./blob";
 
 const CODE_PREFIX: Record<OrderType, string> = {
@@ -79,6 +80,12 @@ function orderColumns(data: CreateOrderData, price: PricingResult) {
 
 export async function loadPriceTable(): Promise<PriceTable> {
   await verifySession();
+  return readPriceTable();
+}
+
+async function readPriceTable(): Promise<PriceTable> {
+  "use cache: remote";
+  shopCache();
   return toPriceTable(await db.priceItem.findMany());
 }
 
@@ -207,6 +214,12 @@ export type OrderFilters = {
 
 export async function listOrders(filters: OrderFilters) {
   await verifySession();
+  return readOrders(filters);
+}
+
+async function readOrders(filters: OrderFilters) {
+  "use cache: remote";
+  shopCache();
 
   const where: Prisma.OrderWhereInput = {};
   if (filters.type) where.type = filters.type;
@@ -236,6 +249,12 @@ export async function listOrders(filters: OrderFilters) {
 /** Counts per status for the filter tabs (ignores the status filter itself). */
 export async function countOrdersByStatus(filters: Omit<OrderFilters, "status" | "q">) {
   await verifySession();
+  return readCountOrdersByStatus(filters);
+}
+
+async function readCountOrdersByStatus(filters: Omit<OrderFilters, "status" | "q">) {
+  "use cache: remote";
+  shopCache();
   const rows = await db.order.groupBy({
     by: ["status"],
     where: filters.type ? { type: filters.type } : {},
@@ -248,6 +267,12 @@ export async function countOrdersByStatus(filters: Omit<OrderFilters, "status" |
 
 export async function getOrder(id: string) {
   await verifySession();
+  return readOrder(id);
+}
+
+async function readOrder(id: string) {
+  "use cache: remote";
+  shopCache();
   const order = await db.order.findUnique({
     where: { id },
     include: {
@@ -276,6 +301,12 @@ export async function updateOrderStatus(id: string, to: OrderStatus) {
 /** For the new-order form: is this phone an existing customer, and what do they owe? */
 export async function findCustomerByPhone(rawPhone: string) {
   await verifySession();
+  return readCustomerByPhone(rawPhone);
+}
+
+async function readCustomerByPhone(rawPhone: string) {
+  "use cache: remote";
+  shopCache();
   const phone = normalizePhone(rawPhone);
   if (!/^\+?\d{8,12}$/.test(phone)) return null;
 

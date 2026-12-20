@@ -1,6 +1,7 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { updateTag } from "next/cache";
+import { SHOP_TAG } from "@/server/cache";
 import { z } from "zod";
 import { EXPENSE_CATEGORIES } from "@/lib/expenses";
 import { createExpense, deleteExpense, updateExpense } from "@/server/expenses";
@@ -35,12 +36,12 @@ export async function saveExpenseAction(
   if (expenseId) await updateExpense(expenseId, parsed.data);
   else await createExpense(parsed.data);
 
-  revalidatePath("/", "layout");
+  updateTag(SHOP_TAG);
   return { ok: true };
 }
 
 export async function deleteExpenseAction(expenseId: string): Promise<ExpenseState> {
   await deleteExpense(expenseId);
-  revalidatePath("/", "layout");
+  updateTag(SHOP_TAG);
   return { ok: true };
 }

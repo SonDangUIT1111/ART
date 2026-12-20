@@ -3,9 +3,16 @@ import { db } from "@/lib/db";
 import type { ExpenseCategory } from "@/lib/expenses";
 import { monthRange, type Month } from "@/lib/month";
 import { verifySession } from "./session";
+import { shopCache } from "./cache";
 
 export async function listExpenses(month: Month) {
   await verifySession();
+  return readExpenses(month);
+}
+
+async function readExpenses(month: Month) {
+  "use cache: remote";
+  shopCache();
   const { start, end } = monthRange(month);
   return db.expense.findMany({
     where: { spentAt: { gte: start, lt: end } },

@@ -1,14 +1,20 @@
 import "server-only";
 import { db } from "@/lib/db";
 import { orderBalance } from "@/lib/pricing";
-import { formatMonthParam, monthRange, shiftMonth } from "@/lib/month";
+import { formatMonthParam, monthRange, shiftMonth, type Month } from "@/lib/month";
 import { currentMonth } from "./clock";
-import { getDebtSummary } from "./customers";
+import { readDebtSummary } from "./customers";
 import { verifySession } from "./session";
+import { shopCache } from "./cache";
 
 export async function getHomeData() {
   await verifySession();
-  const month = await currentMonth();
+  return readHomeData(await currentMonth());
+}
+
+async function readHomeData(month: Month) {
+  "use cache: remote";
+  shopCache();
   const { start, end } = monthRange(month);
   const seriesStart = monthRange(shiftMonth(month, -5)).start;
 
@@ -23,7 +29,7 @@ export async function getHomeData() {
         take: 6,
       }),
       db.priceItem.count({ where: { price: 0 } }),
-      getDebtSummary(),
+      readDebtSummary(),
       db.payment.aggregate({ where: { paidAt: { gte: start, lt: end } }, _sum: { amount: true } }),
       db.expense.aggregate({ where: { spentAt: { gte: start, lt: end } }, _sum: { amount: true } }),
       db.$queryRaw<{ n: bigint }[]>`
