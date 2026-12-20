@@ -132,3 +132,8 @@ File nằm trong một Blob store **public** của Vercel, dưới thư mục `o
 - **Lưu đơn:** form gửi danh sách URL theo thứ tự; server chỉ nhận URL https của Blob trong `orders/` (`isOrderImageUrl` trong `src/lib/blob.ts`).
 - **Sửa đơn:** danh sách ảnh được thay toàn bộ; file không còn dùng bị xoá khỏi Blob sau khi lưu thành công. Xoá lỗi thì chỉ ghi log, không chặn việc sửa đơn.
 - **File mồ côi:** chỉ còn khi ảnh đã upload xong nhưng lưu đơn bị từ chối (ví dụ nhập sai ô) và người dùng bỏ dở form. Chọn rồi bỏ ảnh, hay bỏ dở form trước khi bấm lưu, thì không có file nào lên Blob.
+- **Dọn file mồ côi mỗi đêm:** Vercel Cron gọi `/api/cron/blob-cleanup` lúc 3 giờ sáng giờ Việt Nam ([vercel.json](vercel.json)). Nó xoá file trong `orders/` mà không đơn nào dùng **và** đã cũ hơn 24 giờ, tối đa 200 file mỗi lần ([blob-cleanup.ts](src/server/blob-cleanup.ts)). Database không có đơn nào thì nó không làm gì.
+  - Cần biến `CRON_SECRET` trên Vercel (Production): một chuỗi ngẫu nhiên, ví dụ `openssl rand -hex 32`. Thiếu biến này thì route từ chối mọi request.
+  - Chỉ bản deploy production mới xoá thật. Ở máy hay bản preview, route chỉ báo cáo (dry run), vì máy dùng chung Blob store với production nhưng database khác: nhìn từ database dev, mọi ảnh production đều trông như "không ai dùng".
+  - Ngược lại, ảnh của đơn thử trên nhánh dev sẽ bị bản production dọn sau 24 giờ. Đơn thử vẫn còn, chỉ mất ảnh.
+  - Chạy thử bằng tay: `curl -H "Authorization: Bearer $CRON_SECRET" "https://thaisonart.vercel.app/api/cron/blob-cleanup?dryRun=1"`. Kết quả ghi trong Logs của Vercel với tiền tố `[blob-cleanup]`.
