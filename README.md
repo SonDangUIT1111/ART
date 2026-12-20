@@ -80,6 +80,26 @@ src/
 - Phần đọc cookie hoặc dữ liệu phải nằm trong `<Suspense>` (Cache Components bật mặc định). Hook `usePathname()` cũng vậy trên route động.
 - Ô nhập trong form dùng `useActionState` nên là controlled: React 19 reset các ô không controlled sau mỗi lần submit, kể cả khi trả về lỗi.
 
+## Sao lưu và khôi phục
+
+Neon gói Free chỉ khôi phục được trong 6 giờ gần nhất. Vì vậy GitHub Actions ([.github/workflows/backup.yml](.github/workflows/backup.yml)) sao lưu database production mỗi đêm lúc 2 giờ (giờ Việt Nam), giữ 90 ngày.
+
+- **Mỗi lần chạy:** `pg_dump` bằng role chỉ đọc `backup_reader`, khôi phục thử vào một Postgres 18 tạm và chạy [scripts/check-restore.sql](scripts/check-restore.sql), rồi mã hoá AES-256 bằng `gpg` và chỉ tải file đã mã hoá lên. Repo đang public, nên file chưa mã hoá không bao giờ được upload. Lỗi ở bước nào thì GitHub gửi email.
+- **Secrets** (Settings → Secrets and variables → Actions): `BACKUP_DATABASE_URL` (role `backup_reader`, host không có `-pooler`, có `sslmode=verify-full&sslrootcert=system`) và `BACKUP_PASSPHRASE`. **Mất passphrase là mọi bản sao lưu vô dụng**: cất nó trong trình quản lý mật khẩu.
+- **Chạy tay:** tab Actions → Backup database → Run workflow. Nên chạy trước khi làm thay đổi lớn.
+- **Role `backup_reader`** chỉ có quyền SELECT (kể cả bảng tạo sau này, nhờ `ALTER DEFAULT PRIVILEGES` cho `neondb_owner`). Đổi mật khẩu: `ALTER ROLE backup_reader PASSWORD '...'` bằng tài khoản `neondb_owner`, rồi cập nhật secret.
+- **GitHub tắt lịch chạy** của repo public sau 60 ngày không có commit nào (có email báo trước). Khi đó vào tab Actions bật lại.
+
+**Khôi phục:**
+
+1. Tab Actions → Backup database → chọn lần chạy → tải artifact (file zip), giải nén ra `thaisonart-….dump.gpg`.
+2. Giải mã (cần `gpg`, ví dụ `brew install gnupg`): `gpg --decrypt --output backup.dump thaisonart-….dump.gpg`, nhập passphrase.
+3. Tạo một nhánh Neon để thử trước, không đụng production: `neon branches create --name restore-check`, lấy link bằng `neon connection-string restore-check`.
+4. Nạp bản sao lưu vào nhánh đó (cần `pg_restore` bản 18, ví dụ `brew install postgresql@18`):
+   `pg_restore --clean --if-exists --no-owner --no-privileges --dbname="<link nhánh restore-check>" backup.dump`
+5. Kiểm tra dữ liệu (ví dụ chạy app ở máy trỏ vào nhánh đó). Đúng rồi thì đưa production về bản này, giữ lại bản production hiện tại thành một nhánh để vẫn quay lại được: `neon branches restore production restore-check --preserve-under-name production-truoc-khoi-phuc`.
+6. Ghi tay bất kỳ dữ liệu nào phát sinh sau thời điểm sao lưu; cache app tự làm mới sau thao tác ghi đầu tiên.
+
 ## Integration test
 
 ```bash
