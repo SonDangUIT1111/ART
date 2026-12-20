@@ -40,7 +40,7 @@ jobs:
     env:
       PG_BIN: /usr/lib/postgresql/18/bin
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install PostgreSQL 18 client
         run: |
@@ -53,6 +53,8 @@ jobs:
           DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
         run: |
           set -euo pipefail
+          # A secret pasted from a terminal often ends with a newline.
+          DATABASE_URL="$(printf '%s' "$DATABASE_URL" | tr -d '[:space:]')"
           if [ -z "$DATABASE_URL" ]; then echo "::error::Secret BACKUP_DATABASE_URL is not set"; exit 1; fi
           echo "NAME=thaisonart-$(TZ=Asia/Ho_Chi_Minh date +%Y-%m-%d_%H%M)" >> "$GITHUB_ENV"
           "$PG_BIN/pg_dump" --format=custom --no-owner --no-privileges \
@@ -74,6 +76,8 @@ jobs:
           PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
         run: |
           set -euo pipefail
+          # Trim like the URL, so the passphrase typed when decrypting matches.
+          PASSPHRASE="$(printf '%s' "$PASSPHRASE" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
           if [ -z "$PASSPHRASE" ]; then echo "::error::Secret BACKUP_PASSPHRASE is not set"; exit 1; fi
           printf '%s' "$PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback \
             --passphrase-fd 0 --symmetric --cipher-algo AES256 \
@@ -81,7 +85,7 @@ jobs:
           # Never leave the readable dump next to the upload.
           rm backup.dump
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ${{ env.NAME }}
           path: ${{ env.NAME }}.dump.gpg
