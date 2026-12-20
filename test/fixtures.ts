@@ -56,7 +56,7 @@ export async function create(fields: Record<string, string>) {
 export async function resetDb() {
   session.user = { id: "test-user", name: "Test" };
   await db.$executeRawUnsafe(
-    'TRUNCATE "OrderImage", "Payment", "Order", "Customer", "OrderCounter", "PriceItem", "Expense" CASCADE',
+    'TRUNCATE "ShopSettings", "OrderImage", "Payment", "Order", "Customer", "OrderCounter", "PriceItem", "Expense" CASCADE',
   );
   await db.priceItem.createMany({
     data: Object.entries(PRICES).map(([key, price], i) => ({ key, price, label: key, unit: "m²", sortOrder: i })),

@@ -6,6 +6,8 @@ import { getAccount } from "@/server/account";
 import { PasswordForm } from "./password-form";
 import { InstallApp } from "@/components/install-prompt";
 import { PageSkeleton } from "@/components/states";
+import { getBrand } from "@/server/brand";
+import { BrandForm } from "./brand-form";
 
 export const metadata: Metadata = { title: "Tài khoản" };
 
@@ -17,6 +19,16 @@ export default function AccountPage() {
         <Suspense fallback={<PageSkeleton variant="card" />}>
           <AccountCard />
         </Suspense>
+
+        <section className={`${ui.card} flex flex-col gap-4 p-4 md:p-5`}>
+          <div className="flex flex-col gap-1">
+            <h2 className={ui.cardTitle}>Thông tin tiệm</h2>
+            <p className="text-sm text-muted">Tên và logo hiện trong app, trang đăng nhập và icon ngoài màn hình chính.</p>
+          </div>
+          <Suspense fallback={<PageSkeleton variant="card" />}>
+            <BrandSettings />
+          </Suspense>
+        </section>
 
         <InstallApp />
 
@@ -49,4 +61,9 @@ async function AccountCard() {
       </div>
     </section>
   );
+}
+
+async function BrandSettings() {
+  const brand = await getBrand();
+  return <BrandForm brand={brand} />;
 }

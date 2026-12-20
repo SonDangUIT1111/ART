@@ -157,3 +157,15 @@ model OrderImage {
 
   @@index([orderId, kind, sortOrder])
 }
+
+/// Name and logo of the shop, shown in the app, on the login page and on the
+/// installed app's icon. One row (id 1); missing means the defaults.
+model ShopSettings {
+  id        Int      @id @default(1)
+  name      String
+  tagline   String
+  /// Blob URLs of the uploaded logo in every size the app needs, or null for
+  /// the default "TS" mark. See LogoSet in src/lib/brand.ts.
+  logo      Json?
+  updatedAt DateTime @updatedAt
+}

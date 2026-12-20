@@ -92,7 +92,7 @@ export function InstallApp() {
       )}
       {mode === "prompt" && (
         <>
-          <p className="text-sm text-muted">Đặt ThaiSonArt lên màn hình chính, mở như một ứng dụng.</p>
+          <p className="text-sm text-muted">Đặt app lên màn hình chính, mở như một ứng dụng.</p>
           <button type="button" onClick={install} disabled={busy} className={`${ui.btnPrimary} md:w-fit`}>
             Cài ứng dụng
           </button>

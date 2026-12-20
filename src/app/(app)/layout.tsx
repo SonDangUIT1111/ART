@@ -4,6 +4,8 @@ import { signOut } from "@/auth";
 import { BottomNav, SideNav } from "@/components/nav";
 import { Avatar } from "@/components/ui";
 import { verifySession } from "@/server/session";
+import { BrandMark } from "@/components/brand-mark";
+import { getBrand } from "@/server/brand";
 
 // No auth gate here on purpose: layouts do not protect pages.
 // Every data function in src/server calls verifySession() instead.
@@ -31,15 +33,14 @@ function SignOutIcon() {
   );
 }
 
-function Logo() {
+async function Logo() {
+  const brand = await getBrand();
   return (
-    <div className="flex items-center gap-2.5">
-      <div className="flex size-[34px] items-center justify-center rounded-[9px] bg-accent text-[13px] font-bold tracking-tight text-white">
-        TS
-      </div>
-      <div className="flex flex-col leading-tight">
-        <b className="text-[15px] font-bold tracking-tight">ThaiSonArt</b>
-        <span className="text-xs text-muted">Tiệm bảng hiệu</span>
+    <div className="flex min-w-0 items-center gap-2.5">
+      <BrandMark brand={brand} />
+      <div className="flex min-w-0 flex-col leading-tight">
+        <b className="truncate text-[15px] font-bold tracking-tight">{brand.name}</b>
+        {brand.tagline && <span className="truncate text-xs text-muted">{brand.tagline}</span>}
       </div>
     </div>
   );
