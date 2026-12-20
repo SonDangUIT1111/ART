@@ -6,6 +6,7 @@ import { cmToMetres } from "@/lib/orders";
 import type { SignboardOptions } from "@/lib/pricing";
 import { getOrderForEdit } from "@/server/orders";
 import { OrderForm, type OrderFormValues } from "../../new/order-form";
+import { PageSkeleton } from "@/components/states";
 
 export const metadata: Metadata = { title: "Sửa đơn" };
 
@@ -26,7 +27,7 @@ function toSign(options: unknown): SignboardOptions {
 export default function EditOrderPage({ params }: PageProps<"/orders/[id]/edit">) {
   return (
     <div className="flex flex-col gap-4 md:gap-6">
-      <Suspense fallback={<p className="text-sm text-muted">Đang tải đơn…</p>}>
+      <Suspense fallback={<PageSkeleton variant="form" header />}>
         <EditLoader params={params} />
       </Suspense>
     </div>

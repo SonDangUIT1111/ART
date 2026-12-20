@@ -8,13 +8,14 @@ import { compareMonths, formatMonthParam, parseMonth } from "@/lib/month";
 import { listExpenses } from "@/server/expenses";
 import { ExpenseList } from "./expense-list";
 import { PageHeader } from "@/components/ui";
+import { PageSkeleton } from "@/components/states";
 
 export const metadata: Metadata = { title: "Chi phí" };
 
 export default function ExpensesPage({ searchParams }: PageProps<"/expenses">) {
   return (
     <div className="flex flex-col gap-4 md:gap-5">
-      <Suspense fallback={<p className="text-sm text-muted">Đang tải…</p>}>
+      <Suspense fallback={<PageSkeleton variant="list" header />}>
         <ExpensesContent searchParams={searchParams} />
       </Suspense>
     </div>

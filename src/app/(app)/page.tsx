@@ -6,13 +6,14 @@ import { ChevronRight, Fab, PageHeader, PlusIcon, ui } from "@/components/ui";
 import { formatVnd } from "@/lib/money";
 import { monthLabel } from "@/lib/month";
 import { getHomeData } from "@/server/dashboard";
+import { PageSkeleton } from "@/components/states";
 
 export const metadata: Metadata = { title: "Tổng quan" };
 
 export default function HomePage() {
   return (
     <div className="flex flex-col gap-5 md:gap-6">
-      <Suspense fallback={<p className="text-sm text-muted">Đang tải…</p>}>
+      <Suspense fallback={<PageSkeleton variant="dashboard" header />}>
         <HomeContent />
       </Suspense>
       <Fab href="/orders/new" label="Tạo đơn" />

@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { formatVnd } from "@/lib/money";
 import { Avatar, ChevronRight, PageHeader, ui } from "@/components/ui";
 import { getDebtSummary, listCustomers } from "@/server/customers";
+import { PageSkeleton } from "@/components/states";
 
 export const metadata: Metadata = { title: "Khách hàng" };
 
@@ -11,7 +12,7 @@ export default function CustomersPage({ searchParams }: PageProps<"/customers">)
   return (
     <div className="flex flex-col gap-4 md:gap-5">
       <PageHeader title="Khách hàng" />
-      <Suspense fallback={<p className="text-sm text-muted">Đang tải…</p>}>
+      <Suspense fallback={<PageSkeleton variant="list" />}>
         <CustomersContent searchParams={searchParams} />
       </Suspense>
     </div>

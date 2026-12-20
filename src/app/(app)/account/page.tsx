@@ -5,6 +5,7 @@ import { Avatar, PageHeader, ui } from "@/components/ui";
 import { getAccount } from "@/server/account";
 import { PasswordForm } from "./password-form";
 import { InstallApp } from "@/components/install-prompt";
+import { PageSkeleton } from "@/components/states";
 
 export const metadata: Metadata = { title: "Tài khoản" };
 
@@ -13,7 +14,7 @@ export default function AccountPage() {
     <div className="flex flex-col gap-4 md:gap-6">
       <PageHeader title="Tài khoản" />
       <div className="flex max-w-xl flex-col gap-4">
-        <Suspense fallback={<p className="text-sm text-muted">Đang tải…</p>}>
+        <Suspense fallback={<PageSkeleton variant="card" />}>
           <AccountCard />
         </Suspense>
 

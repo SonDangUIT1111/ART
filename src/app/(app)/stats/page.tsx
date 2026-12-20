@@ -10,13 +10,14 @@ import { formatMonthParam, monthLabel, parseMonth, shortMonthLabel } from "@/lib
 import { TYPE_LABEL, TYPE_ORDER } from "@/lib/orders";
 import { getMonthStats } from "@/server/stats";
 import { PageHeader, ui } from "@/components/ui";
+import { PageSkeleton } from "@/components/states";
 
 export const metadata: Metadata = { title: "Thu chi" };
 
 export default function StatsPage({ searchParams }: PageProps<"/stats">) {
   return (
     <div className="flex flex-col gap-4 md:gap-5">
-      <Suspense fallback={<p className="text-sm text-muted">Đang tính số liệu…</p>}>
+      <Suspense fallback={<PageSkeleton variant="stats" header />}>
         <StatsContent searchParams={searchParams} />
       </Suspense>
     </div>

@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { listPriceItems } from "@/server/prices";
 import { PricesForm } from "./prices-form";
 import { PageHeader } from "@/components/ui";
+import { PageSkeleton } from "@/components/states";
 
 export const metadata: Metadata = { title: "Bảng giá" };
 
@@ -13,7 +14,7 @@ export default function PricesPage() {
       <p className="-mt-1 text-sm text-muted md:-mt-2">
         Giá mới chỉ áp dụng cho đơn tạo sau khi lưu. Đơn cũ giữ nguyên đơn giá lúc tạo.
       </p>
-      <Suspense fallback={<p className="text-sm text-muted">Đang tải…</p>}>
+      <Suspense fallback={<PageSkeleton variant="form" />}>
         <PricesLoader />
       </Suspense>
     </div>

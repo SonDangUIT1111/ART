@@ -17,13 +17,14 @@ import { getOrder } from "@/server/orders";
 import { StatusActions } from "./status-actions";
 import { PaymentsPanel } from "./payments-panel";
 import { SharePreviews } from "./share-previews";
+import { PageSkeleton } from "@/components/states";
 
 export const metadata: Metadata = { title: "Chi tiết đơn" };
 
 export default function OrderPage({ params }: PageProps<"/orders/[id]">) {
   return (
     <div className="flex flex-col gap-4 md:gap-6">
-      <Suspense fallback={<p className="text-sm text-muted">Đang tải đơn…</p>}>
+      <Suspense fallback={<PageSkeleton variant="detail" header />}>
         <OrderDetail params={params} />
       </Suspense>
     </div>

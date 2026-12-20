@@ -12,6 +12,7 @@ import {
 } from "@/lib/orders";
 import { ORDER_TYPES, type OrderType } from "@/lib/pricing";
 import { countOrdersByStatus, listOrders } from "@/server/orders";
+import { PageSkeleton } from "@/components/states";
 
 export const metadata: Metadata = { title: "Đơn hàng" };
 
@@ -50,7 +51,7 @@ export default function OrdersPage({ searchParams }: PageProps<"/orders">) {
           </Link>
         }
       />
-      <Suspense fallback={<p className="text-sm text-muted">Đang tải…</p>}>
+      <Suspense fallback={<PageSkeleton variant="list" />}>
         <OrdersContent searchParams={searchParams} />
       </Suspense>
       <Fab href="/orders/new" label="Tạo đơn" />

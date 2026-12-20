@@ -9,13 +9,14 @@ import { formatVnd } from "@/lib/money";
 import { getCustomer } from "@/server/customers";
 import { BulkPay } from "./bulk-pay";
 import { CustomerEdit } from "./customer-edit";
+import { PageSkeleton } from "@/components/states";
 
 export const metadata: Metadata = { title: "Khách hàng" };
 
 export default function CustomerPage({ params }: PageProps<"/customers/[id]">) {
   return (
     <div className="flex flex-col gap-4 md:gap-6">
-      <Suspense fallback={<p className="text-sm text-muted">Đang tải…</p>}>
+      <Suspense fallback={<PageSkeleton variant="detail" header />}>
         <CustomerDetail params={params} />
       </Suspense>
     </div>

@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { ORDER_TYPES, type OrderType } from "@/lib/pricing";
 import { findCustomerByPhone, loadPriceTable } from "@/server/orders";
 import { OrderForm } from "./order-form";
+import { PageSkeleton } from "@/components/states";
 
 export const metadata: Metadata = { title: "Tạo đơn" };
 
@@ -11,7 +12,7 @@ export default function NewOrderPage({ searchParams }: PageProps<"/orders/new">)
   return (
     <div className="flex flex-col gap-4 md:gap-6">
       <PageHeader back={{ href: "/orders", label: "Đơn hàng" }} title="Tạo đơn" />
-      <Suspense fallback={<p className="text-sm text-muted">Đang tải bảng giá…</p>}>
+      <Suspense fallback={<PageSkeleton variant="form" />}>
         <FormLoader searchParams={searchParams} />
       </Suspense>
     </div>
