@@ -1,4 +1,12 @@
 import { z } from "zod";
+import { ORDER_IMAGES_MAX, isOrderImageUrl } from "@/lib/blob";
+
+/** Uploaded image URLs in display order, duplicates dropped. */
+const imageList = z
+  .array(z.string().refine(isOrderImageUrl, "Ảnh không hợp lệ, chọn lại ảnh"))
+  .max(ORDER_IMAGES_MAX, `Tối đa ${ORDER_IMAGES_MAX} ảnh`)
+  .transform((urls) => [...new Set(urls)])
+  .default([]);
 import { normalizePhone } from "@/lib/orders";
 
 const money = z.coerce
@@ -31,7 +39,8 @@ const common = {
   discount: money.default(0),
   deposit: money.default(0),
   note: z.string().trim().max(2000).optional(),
-  imageUrl: z.url().optional(),
+  noteImages: imageList,
+  previewImages: imageList,
   dueDate: z.coerce.date().optional(),
 };
 

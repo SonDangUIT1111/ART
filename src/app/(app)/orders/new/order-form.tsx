@@ -13,7 +13,9 @@ import {
 } from "@/lib/pricing";
 import { TYPE_DOT, TYPE_LABEL, TYPE_ORDER } from "@/lib/orders";
 import { TypeLabel } from "@/components/order-bits";
+import { ImagePicker, useImageList } from "./image-picker";
 import { ui } from "@/components/ui";
+import { parseOrderForm, text, toPricingInput } from "@/lib/validation/order-form";
 import { formatVnd } from "@/lib/money";
 import {
   createOrderAction,
@@ -138,6 +140,8 @@ export type OrderFormValues = {
   discount: string;
   dueDate: string;
   note: string;
+  noteImages: string[];
+  previewImages: string[];
 };
 
 const DEFAULT_SIGN: SignboardOptions = {
@@ -166,11 +170,78 @@ export function OrderForm({
   /** Editing an existing order: its type is fixed and payments are kept. */
   edit?: { orderId: string; paid: number };
 }) {
+  const noteImages = useImageList(initial?.noteImages);
+  const previewImages = useImageList(initial?.previewImages);
+
+  /**
+   * The same checks the server runs, plus the ones that need the price: the
+   * deposit (or what was already paid) cannot exceed the total.
+   */
+  function checkBeforeUpload(formData: FormData): CreateOrderState {
+    const parsed = parseOrderForm(formData, edit ? initialType : text(formData, "type"));
+    if ("state" in parsed) return parsed.state;
+    let total: number;
+    try {
+      total = calculateOrder(toPricingInput(parsed.data), priceTable).total;
+    } catch (e) {
+      if (e instanceof PricingError) return { error: e.message };
+      throw e;
+    }
+    if (!edit && parsed.data.deposit > total) {
+      const message = "Tiền cọc không được lớn hơn thành tiền.";
+      return { error: message, fieldErrors: { deposit: message } };
+    }
+    if (edit && total < edit.paid) {
+      return {
+        error: `Thành tiền mới (${formatVnd(total)}) nhỏ hơn số khách đã trả (${formatVnd(edit.paid)}). Xoá bớt khoản thanh toán trước.`,
+      };
+    }
+    return null;
+  }
+
+  // Images are uploaded to Blob only now, when the order is saved; the order is
+  // then saved with their URLs.
   const [state, formAction, submitting] = useActionState<CreateOrderState, FormData>(
-    edit ? updateOrderAction.bind(null, edit.orderId, initialType) : createOrderAction,
+    async (prev, formData) => {
+      // Check the fields first, so a mistake never costs an upload.
+      const problem = checkBeforeUpload(formData);
+      if (problem) return problem;
+      try {
+        const [noteUrls, previewUrls] = await Promise.all([
+          noteImages.uploadAll(),
+          previewImages.uploadAll(),
+        ]);
+        formData.delete("noteImages");
+        formData.delete("previewImages");
+        noteUrls.forEach((url) => formData.append("noteImages", url));
+        previewUrls.forEach((url) => formData.append("previewImages", url));
+      } catch {
+        return { error: "Có ảnh tải lên không được. Kiểm tra mạng rồi bấm lưu lại." };
+      }
+      return edit
+        ? updateOrderAction(edit.orderId, initialType, prev, formData)
+        : createOrderAction(prev, formData);
+    },
     null,
   );
-  const fe = state?.fieldErrors ?? {};
+
+
+  // A field's error goes away as soon as the field is changed.
+  const [fixed, setFixed] = useState<ReadonlySet<string>>(new Set());
+  const [errorsFrom, setErrorsFrom] = useState(state);
+  if (errorsFrom !== state) {
+    setErrorsFrom(state);
+    setFixed(new Set());
+  }
+  const fe = Object.fromEntries(
+    Object.entries(state?.fieldErrors ?? {}).filter(([key]) => !fixed.has(key)),
+  );
+  function clearError(key: string) {
+    if (state?.fieldErrors?.[key] && !fixed.has(key)) setFixed(new Set(fixed).add(key));
+  }
+  // The general message only stays while one of its field errors is still shown.
+  const formError =
+    state?.error && (!state.fieldErrors || Object.keys(fe).length > 0) ? state.error : null;
 
   const [type, setType] = useState<OrderType>(initialType);
   const [phone, setPhone] = useState(initial?.phone ?? initialPhone);
@@ -188,6 +259,10 @@ export function OrderForm({
   const [deposit, setDeposit] = useState("");
   const [dueDate, setDueDate] = useState(initial?.dueDate ?? "");
   const [note, setNote] = useState(initial?.note ?? "");
+  const preparingImages = noteImages.preparing + previewImages.preparing > 0;
+  // Each finished upload marks its image saved right away, so this counts down
+  // while the form is submitting.
+  const imagesLeft = noteImages.waiting + previewImages.waiting;
 
   const sized = type !== "OTHER";
   const showLayers = type === "SIGNBOARD" && sign.material === "TOLE" && sign.faces === 2;
@@ -244,6 +319,10 @@ export function OrderForm({
   return (
     <form
       action={formAction}
+      onChange={(e) => {
+        const t = e.target;
+        if (t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement) clearError(t.name);
+      }}
       className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-6"
       noValidate
     >
@@ -462,6 +541,23 @@ export function OrderForm({
         </div>
       </section>
 
+      <section className={`${ui.card} flex flex-col gap-5 p-4 md:p-5`}>
+        <div className="flex flex-col gap-2">
+          <div>
+            <h2 className={ui.cardTitle}>Ảnh ghi chú</h2>
+            <p className="text-xs text-muted">Phác thảo, ảnh hiện trạng, ảnh khách gửi. Chỉ dùng trong tiệm.</p>
+          </div>
+          <ImagePicker list={noteImages} addLabel="Thêm ảnh" error={fe.noteImages} onChange={() => clearError("noteImages")} />
+        </div>
+        <div className="flex flex-col gap-2 border-t border-line-soft pt-4">
+          <div>
+            <h2 className={ui.cardTitle}>Ảnh preview cho khách</h2>
+            <p className="text-xs text-muted">Bản thiết kế để gửi khách duyệt.</p>
+          </div>
+          <ImagePicker list={previewImages} addLabel="Thêm preview" error={fe.previewImages} onChange={() => clearError("previewImages")} />
+        </div>
+      </section>
+
       </div>
 
       <aside
@@ -521,18 +617,22 @@ export function OrderForm({
           </p>
         )}
 
-        {state?.error && (
+        {formError && (
           <p role="alert" className="text-sm font-medium text-debt">
-            {state.error}
+            {formError}
           </p>
         )}
 
         <button
           type="submit"
-          disabled={submitting}
+          disabled={submitting || preparingImages}
           className={`${ui.btnPrimary} h-12 text-base md:h-11`}
         >
-          {edit
+          {submitting && imagesLeft > 0
+            ? `Đang tải ảnh lên, còn ${imagesLeft} ảnh…`
+            : preparingImages
+              ? "Đang xử lý ảnh…"
+              : edit
             ? submitting
               ? "Đang lưu…"
               : "Lưu thay đổi"

@@ -67,6 +67,8 @@ async function EditLoader({ params }: { params: PageProps<"/orders/[id]/edit">["
     // Due dates are stored as UTC midnight of the chosen day.
     dueDate: order.dueDate ? order.dueDate.toISOString().slice(0, 10) : "",
     note: order.note ?? "",
+    noteImages: order.images.filter((i) => i.kind === "NOTE").map((i) => i.url),
+    previewImages: order.images.filter((i) => i.kind === "PREVIEW").map((i) => i.url),
   };
 
   return (

@@ -8,13 +8,14 @@ import {
   type PriceKey,
   type PricingResult,
   type PriceTable,
-  type PricingInput,
 } from "@/lib/pricing";
 import { canTransition, normalizePhone, type OrderStatus } from "@/lib/orders";
 import { formatVnd } from "@/lib/money";
 import type { CreateOrderData } from "@/lib/validation/order";
+import { toPricingInput } from "@/lib/validation/order-form";
 import type { Prisma } from "@/generated/prisma/client";
 import { verifySession } from "./session";
+import { deleteOrderImages } from "./blob";
 
 const CODE_PREFIX: Record<OrderType, string> = {
   DECAL: "DC",
@@ -23,27 +24,6 @@ const CODE_PREFIX: Record<OrderType, string> = {
   OTHER: "KH",
 };
 
-function toPricingInput(data: CreateOrderData): PricingInput {
-  const common = {
-    quantity: data.quantity,
-    extraCost: data.extraCost,
-    discount: data.discount,
-  };
-  switch (data.type) {
-    case "OTHER":
-      return { ...common, type: "OTHER", unitPrice: data.unitPrice };
-    case "SIGNBOARD":
-      return {
-        ...common,
-        type: "SIGNBOARD",
-        widthCm: data.width,
-        heightCm: data.height,
-        options: data.options,
-      };
-    default:
-      return { ...common, type: data.type, widthCm: data.width, heightCm: data.height };
-  }
-}
 
 function toPriceTable(items: { key: string; price: number }[]): PriceTable {
   return Object.fromEntries(items.map((i) => [i.key, i.price])) as PriceTable;
@@ -74,6 +54,13 @@ export function snapshotPriceTable(
 }
 
 /** Columns shared by create and update, from validated input and its price. */
+function imageRows(data: CreateOrderData) {
+  return [
+    ...data.noteImages.map((url, i) => ({ kind: "NOTE" as const, url, sortOrder: i })),
+    ...data.previewImages.map((url, i) => ({ kind: "PREVIEW" as const, url, sortOrder: i })),
+  ];
+}
+
 function orderColumns(data: CreateOrderData, price: PricingResult) {
   return {
     widthCm: data.type === "OTHER" ? null : data.width,
@@ -132,8 +119,8 @@ export async function createOrder(data: CreateOrderData) {
         ...orderColumns(data, price),
         options: data.type === "SIGNBOARD" ? data.options : undefined,
         note: data.note,
-        imageUrl: data.imageUrl,
         dueDate: data.dueDate,
+        images: { create: imageRows(data) },
         payments:
           data.deposit > 0
             ? { create: { amount: data.deposit, kind: "DEPOSIT" } }
@@ -151,7 +138,7 @@ export async function createOrder(data: CreateOrderData) {
  */
 export async function updateOrder(id: string, data: CreateOrderData) {
   await verifySession();
-  return db.$transaction(async (tx) => {
+  const result = await db.$transaction(async (tx) => {
     // Same row lock as payments, so an edit and a payment cannot race.
     const locked = await tx.$queryRaw<{ id: string }[]>`
       SELECT id FROM "Order" WHERE id = ${id} FOR UPDATE`;
@@ -159,7 +146,7 @@ export async function updateOrder(id: string, data: CreateOrderData) {
 
     const order = await tx.order.findUniqueOrThrow({
       where: { id },
-      include: { payments: { select: { amount: true } } },
+      include: { payments: { select: { amount: true } }, images: { select: { url: true } } },
     });
     if (order.status === "CANCELLED") {
       throw new OrderError("Đơn đã huỷ. Mở lại đơn trước khi sửa.");
@@ -185,7 +172,7 @@ export async function updateOrder(id: string, data: CreateOrderData) {
       create: { phone: data.customer.phone, name: data.customer.name },
     });
 
-    return tx.order.update({
+    const updated = await tx.order.update({
       where: { id },
       data: {
         customerId: customer.id,
@@ -193,9 +180,15 @@ export async function updateOrder(id: string, data: CreateOrderData) {
         options: data.type === "SIGNBOARD" ? data.options : undefined,
         note: data.note ?? null,
         dueDate: data.dueDate ?? null,
+        images: { deleteMany: {}, create: imageRows(data) },
       },
     });
+    const kept = new Set([...data.noteImages, ...data.previewImages]);
+    return { updated, removed: order.images.map((i) => i.url).filter((url) => !kept.has(url)) };
   });
+  // Only after the edit is saved, so a failed edit never loses an image.
+  await deleteOrderImages(result.removed);
+  return result.updated;
 }
 
 /** The order plus the price table the edit form previews with. */
@@ -257,7 +250,11 @@ export async function getOrder(id: string) {
   await verifySession();
   const order = await db.order.findUnique({
     where: { id },
-    include: { customer: true, payments: { orderBy: { paidAt: "asc" } } },
+    include: {
+      customer: true,
+      payments: { orderBy: { paidAt: "asc" } },
+      images: { orderBy: { sortOrder: "asc" } },
+    },
   });
   if (!order) return null;
   const paid = order.payments.reduce((sum, p) => sum + p.amount, 0);

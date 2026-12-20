@@ -30,6 +30,12 @@ enum PaymentKind {
   PAYMENT
 }
 
+/// NOTE: internal reference (customer's sketch, site photo). PREVIEW: design mock-up to send the customer.
+enum OrderImageKind {
+  NOTE
+  PREVIEW
+}
+
 enum PaymentMethod {
   CASH
   TRANSFER
@@ -80,11 +86,11 @@ model Order {
   discount  Int     @default(0)
   total     Int
 
-  imageUrl String?
-  note     String?
-  dueDate  DateTime?
+  note    String?
+  dueDate DateTime?
 
   payments  Payment[]
+  images    OrderImage[]
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
 
@@ -137,4 +143,17 @@ model Expense {
 model OrderCounter {
   type  OrderType @id
   value Int       @default(0)
+}
+
+/// Images of an order, stored in the public Vercel Blob store under orders/.
+model OrderImage {
+  id        String         @id @default(cuid())
+  orderId   String
+  order     Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  kind      OrderImageKind
+  url       String
+  sortOrder Int            @default(0)
+  createdAt DateTime       @default(now())
+
+  @@index([orderId, kind, sortOrder])
 }

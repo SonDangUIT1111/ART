@@ -95,14 +95,16 @@ Test gọi thẳng server action (tạo và sửa đơn, đổi trạng thái, t
 3. Đặt Build Command là `pnpm db:deploy && pnpm build` để migration chạy trước mỗi lần deploy.
 4. Chạy seed một lần từ máy, trỏ tới database production: `DATABASE_URL_UNPOOLED=... SEED_ADMIN_USERNAME=... SEED_ADMIN_PASSWORD=... pnpm db:seed`.
 
-### Việc làm khi deploy production: upload ảnh mẫu
+### Ảnh đơn hàng (Vercel Blob)
 
-Chưa làm, để tới lúc deploy vì cần Vercel Blob (chỉ có trên Vercel). Cột `Order.imageUrl` đã có sẵn trong schema, chỉ còn thiếu phần upload và hiển thị:
+Mỗi đơn có hai loại ảnh, lưu trong bảng `OrderImage` (tối đa 10 ảnh mỗi loại):
+- **Ảnh ghi chú** (`NOTE`): phác thảo, ảnh hiện trạng, ảnh khách gửi. Chỉ dùng trong tiệm.
+- **Ảnh preview** (`PREVIEW`): bản thiết kế gửi khách duyệt. Trang chi tiết đơn có nút "Gửi khách": trên điện thoại mở bảng chia sẻ (Zalo, Messenger…) kèm ảnh; trên máy tính thì chép link.
 
-1. Trên Vercel, tạo một Blob store và gắn vào project. Vercel tự thêm biến `BLOB_READ_WRITE_TOKEN`; chạy `vercel env pull` để có biến này ở máy.
-2. `pnpm add @vercel/blob`, rồi thêm ô chọn ảnh (cho phép chụp bằng camera điện thoại) vào form tạo và sửa đơn.
-3. Upload thẳng từ trình duyệt lên Blob (`upload()` của `@vercel/blob/client`) qua một Route Handler dùng `handleUpload()`. Không gửi file qua server action: body của server action mặc định chỉ 1 MB, còn ảnh chụp điện thoại thường 2–5 MB. Trong `onBeforeGenerateToken` phải gọi `verifySession()`, chỉ cho `image/*` và đặt `maximumSizeInBytes` (ví dụ 10 MB). Upload xong mới lưu URL vào `Order.imageUrl`, qua server action có kiểm tra URL thuộc Blob store của mình.
-4. Hiện ảnh ở trang chi tiết đơn (bấm để xem lớn), thêm hostname của Blob vào `images.remotePatterns` trong `next.config.ts` nếu dùng `next/image`.
-5. Khi thay hoặc xoá ảnh, xoá luôn file cũ trên Blob (`del()`), để không tốn dung lượng.
+File nằm trong một Blob store **public** của Vercel, dưới thư mục `orders/`. Link có đuôi ngẫu nhiên nên không đoán ra được, nhưng ai có link thì xem được ảnh đó.
 
-good
+- **Cần biến `BLOB_READ_WRITE_TOKEN`.** Trên Vercel, biến này tự có khi gắn Blob store vào project. Ở máy, tự chép giá trị vào `.env`. Thiếu biến này thì chọn ảnh sẽ báo "tải lên không được".
+- **Luồng upload:** khi chọn, ảnh chỉ được thu nhỏ (tối đa 2000px, JPEG) và giữ trong trình duyệt, có nhãn "Chưa lưu". Lúc bấm Tạo đơn hoặc Lưu, form mới upload các ảnh chưa lưu: xin token ở `POST /api/upload` (phải đăng nhập, chỉ JPEG/PNG/WebP tối đa 10 MB, chỉ trong `orders/`), rồi upload thẳng lên Blob, sau đó mới gọi server action. File không đi qua server action (giới hạn 1 MB). Mỗi ảnh có hạn 60 giây; ảnh nào lỗi thì đơn chưa được lưu, bấm lưu lại chỉ upload các ảnh còn thiếu.
+- **Lưu đơn:** form gửi danh sách URL theo thứ tự; server chỉ nhận URL https của Blob trong `orders/` (`isOrderImageUrl` trong `src/lib/blob.ts`).
+- **Sửa đơn:** danh sách ảnh được thay toàn bộ; file không còn dùng bị xoá khỏi Blob sau khi lưu thành công. Xoá lỗi thì chỉ ghi log, không chặn việc sửa đơn.
+- **File mồ côi:** chỉ còn khi ảnh đã upload xong nhưng lưu đơn bị từ chối (ví dụ nhập sai ô) và người dùng bỏ dở form. Chọn rồi bỏ ảnh, hay bỏ dở form trước khi bấm lưu, thì không có file nào lên Blob.

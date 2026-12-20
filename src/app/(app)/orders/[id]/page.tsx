@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
@@ -15,6 +16,7 @@ import { formatVnd } from "@/lib/money";
 import { getOrder } from "@/server/orders";
 import { StatusActions } from "./status-actions";
 import { PaymentsPanel } from "./payments-panel";
+import { SharePreviews } from "./share-previews";
 
 export const metadata: Metadata = { title: "Chi tiết đơn" };
 
@@ -131,6 +133,18 @@ async function OrderDetail({ params }: { params: PageProps<"/orders/[id]">["para
             <Row label="Thành tiền" value={<b className="text-base font-bold">{formatVnd(order.total)}</b>} />
           </section>
 
+          <ImageGallery
+            title="Ảnh preview cho khách"
+            images={order.images.filter((img) => img.kind === "PREVIEW")}
+            alt={`Preview đơn ${order.code}`}
+            action={(urls) => <SharePreviews urls={urls} code={order.code} />}
+          />
+          <ImageGallery
+            title="Ảnh ghi chú"
+            images={order.images.filter((img) => img.kind === "NOTE")}
+            alt={`Ảnh ghi chú đơn ${order.code}`}
+          />
+
           {order.note && (
             <section className={`${ui.card} flex flex-col gap-2 p-4 md:p-5`}>
               <h2 className={ui.cardTitle}>Ghi chú</h2>
@@ -186,5 +200,48 @@ async function OrderDetail({ params }: { params: PageProps<"/orders/[id]">["para
         </section>
       </div>
     </>
+  );
+}
+
+function ImageGallery({
+  title,
+  images,
+  alt,
+  action,
+}: {
+  title: string;
+  images: { id: string; url: string }[];
+  alt: string;
+  action?: (urls: string[]) => React.ReactNode;
+}) {
+  if (images.length === 0) return null;
+  return (
+    <section className={`${ui.card} flex flex-col gap-3 p-4 md:p-5`}>
+      <div className="flex items-start justify-between gap-3">
+        <h2 className={ui.cardTitle}>
+          {title} <span className="font-normal text-muted">· {images.length}</span>
+        </h2>
+        {action?.(images.map((img) => img.url))}
+      </div>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        {images.map((img, i) => (
+          <a
+            key={img.id}
+            href={img.url}
+            target="_blank"
+            rel="noreferrer"
+            className="relative block aspect-square overflow-hidden rounded-xl border border-line bg-zinc-50"
+          >
+            <Image
+              src={img.url}
+              alt={`${alt} (${i + 1})`}
+              fill
+              sizes="(min-width: 1024px) 240px, (min-width: 640px) 33vw, 50vw"
+              className="object-cover"
+            />
+          </a>
+        ))}
+      </div>
+    </section>
   );
 }

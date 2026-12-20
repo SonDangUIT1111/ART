@@ -8,12 +8,15 @@
 import "dotenv/config";
 import bcrypt from "bcryptjs";
 import { PrismaPg } from "@prisma/adapter-pg";
+import { withVerifiedSsl } from "../src/lib/db-url";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { PRICE_KEYS } from "../src/lib/pricing";
 
 const db = new PrismaClient({
   adapter: new PrismaPg({
-    connectionString: process.env.DATABASE_URL_UNPOOLED ?? process.env.DIRECT_URL ?? process.env.DATABASE_URL!,
+    connectionString: withVerifiedSsl(
+      process.env.DATABASE_URL_UNPOOLED ?? process.env.DIRECT_URL ?? process.env.DATABASE_URL!,
+    ),
   }),
 });
 
