@@ -4,6 +4,7 @@ import { signOut } from "@/auth";
 import { Avatar, PageHeader, ui } from "@/components/ui";
 import { getAccount } from "@/server/account";
 import { PasswordForm } from "./password-form";
+import { InstallApp } from "@/components/install-prompt";
 
 export const metadata: Metadata = { title: "Tài khoản" };
 
@@ -15,6 +16,8 @@ export default function AccountPage() {
         <Suspense fallback={<p className="text-sm text-muted">Đang tải…</p>}>
           <AccountCard />
         </Suspense>
+
+        <InstallApp />
 
         <section className={`${ui.card} flex flex-col gap-4 p-4 md:p-5`}>
           <h2 className={ui.cardTitle}>Đổi mật khẩu</h2>

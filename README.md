@@ -77,6 +77,7 @@ src/
 - **Đọc dữ liệu qua cache, ghi thì xoá tag `shop`.** Mỗi hàm đọc trong `src/server/` gồm hai phần: hàm export gọi `verifySession()` rồi gọi hàm `read…` bên trong; hàm `read…` có `"use cache: remote"` và `shopCache()` (`src/server/cache.ts`), không được đọc cookie, header hay giờ hiện tại (truyền vào làm tham số, như tháng). Mọi server action ghi dữ liệu phải gọi `updateTag(SHOP_TAG)`. Trên Vercel, cache dùng chung giữa các instance (Runtime Cache).
 - **Sửa database bằng tay** (SQL, `pnpm db:seed`) không xoá cache: trang có thể hiện dữ liệu cũ tới 1 ngày. Muốn thấy ngay thì làm một thao tác ghi bất kỳ trong app (ví dụ lưu bảng giá).
 - **Server chạy ở Singapore** (`vercel.json`: `sin1`), cùng vùng với database Neon (`aws-ap-southeast-1`). Đổi vùng database thì đổi vùng này theo.
+- **Cài lên màn hình chính (PWA):** `src/app/manifest.ts`, icon trong `public/` và `src/app/` (`icon.svg`, `apple-icon.png`). Không có service worker: Chrome không còn bắt buộc, và app luôn cần mạng. `viewportFit: "cover"` để `env(safe-area-inset-bottom)` có giá trị trên iPhone; phần nào dính đáy màn hình phải cộng khoảng này. Nút "Cài ứng dụng" ở trang Tài khoản.
 - Phần đọc cookie hoặc dữ liệu phải nằm trong `<Suspense>` (Cache Components bật mặc định). Hook `usePathname()` cũng vậy trên route động.
 - Ô nhập trong form dùng `useActionState` nên là controlled: React 19 reset các ô không controlled sau mỗi lần submit, kể cả khi trả về lỗi.
 
